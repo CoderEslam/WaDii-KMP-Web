@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "build");
 const dirs = [join(root, "processedResources", "js", "main"), join(root, "kotlin-webpack", "js", "developmentExecutable")];
-const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".map": "application/json", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
+const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".map": "application/json", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
 
 export function startServer() {
   if (!existsSync(join(dirs[1], "wadii.js"))) {

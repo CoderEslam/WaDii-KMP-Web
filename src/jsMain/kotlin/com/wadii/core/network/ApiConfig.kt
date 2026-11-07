@@ -2,16 +2,15 @@ package com.wadii.core.network
 
 import com.wadii.utils.Constants
 
-/** Where the backend lives (API_REFERENCE header). Everything new is under `/api/v1`. */
+/** Where the backend lives. Everything is under `/api/v1` (API_V1 §0); paths in repositories are relative to it. */
 object ApiConfig {
-    const val ROOT = Constants.BASE_URL
-    const val API = "$ROOT/api/v1"
+    const val API = "${Constants.BASE_URL}/api/v1"
 
-    /** Plain STOMP-over-WebSocket endpoint (§18). The browser client uses it rather than SockJS on `/ws`. */
-    val STOMP_URL: String = ROOT.replaceFirst("http", "ws") + "/ws-native"
-
-    /** Public images (avatars, backgrounds) by stored key (§1.8). Null / blank keys have no image. */
+    /** Public files (listing photos): `GET /files/public/{key}` needs no token, so a plain `<img src>` works. */
     fun publicFile(key: String?): String? = key?.takeIf { it.isNotBlank() }?.let { "$API/files/public/$it" }
+
+    /** Private files: fetch with the bearer token via `ApiClient.privateFileUrl(privateFilePath(key))`. */
+    fun privateFilePath(key: String): String = "/files/$key"
 
     fun url(path: String): String = if (path.startsWith("http")) path else API + path
 }

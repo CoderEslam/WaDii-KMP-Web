@@ -12,7 +12,11 @@ abstract class BaseViewModel<State, Event> : ScreenModel {
     abstract val initialState: State
 
     // Internal mutable state flow
-    protected val _state: MutableStateFlow<State> = MutableStateFlow(initialState)
+    // Lazy: `initialState` is overridden by subclasses with a property initializer, which
+    // runs *after* this superclass's own initializers. Reading it eagerly here would observe
+    // the subclass property before it's assigned (Kotlin's "leaking this" pitfall) and capture
+    // null instead of the real initial state.
+    protected val _state: MutableStateFlow<State> by lazy { MutableStateFlow(initialState) }
 
     // Public (read-only) state flow
     abstract val state: StateFlow<State>

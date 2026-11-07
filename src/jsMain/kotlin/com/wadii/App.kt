@@ -1,30 +1,28 @@
 package com.wadii
 
-import com.wadii.core.i18n.tr
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import cafe.adriel.voyager.navigator.CurrentScreen
 import cafe.adriel.voyager.navigator.Navigator
 import com.wadii.core.di.initializeKoin
 import com.wadii.core.i18n.I18n
+import com.wadii.core.session.AppModeState
 import com.wadii.core.session.Session
 import com.wadii.data.firebase.FcmService
 import com.wadii.domain.account.AccountRepository
-import com.wadii.domain.account.ProfileUpdate
+import com.wadii.domain.catalog.CatalogRepository
 import com.wadii.features.account.auth.SignInScreen
-import com.wadii.features.comms.Comms
-import com.wadii.features.comms.CommsLayer
-import com.wadii.state.AppState
-import com.wadii.ui.Layout
+import com.wadii.features.comms.notifications.NotificationPoller
+import com.wadii.features.shell.AppShell
+import com.wadii.features.shell.ShellState
+import com.wadii.features.shell.homeKeyFor
+import com.wadii.features.shell.homeScreenFor
 import com.wadii.ui.Toast
-import com.wadii.ui.startScreenFor
 import com.wadii.utils.RequestState
-import kotlinx.browser.document
 import kotlinx.browser.localStorage
 import kotlinx.browser.window
-import kotlinx.coroutines.awaitCancellation
 import org.jetbrains.compose.web.renderComposable
 import org.koin.compose.KoinContext
 import org.koin.compose.koinInject
@@ -34,63 +32,43 @@ fun main() {
     window.addEventListener("unhandledrejection", { event ->
         if (event.asDynamic().reason?.name == "AbortError") event.preventDefault()
     })
+    I18n.applyToDocument()
+    AppModeState.applyToDocument()
     renderComposable(rootElementId = "root") {
-        KoinContext {
-            App()
-        }
+        KoinContext { App() }
     }
 }
 
-/** The push token the server last accepted from this browser. */
+/** The push token the server last accepted from this browser (`PUT /me/push-token`). */
 private const val FCM_SENT_KEY = "wadii.fcm.sent"
 
 @Composable
 fun App() {
-    val darkMode = AppState.darkMode
-    SideEffect {
-        val cl = document.documentElement?.classList ?: return@SideEffect
-        if (darkMode) cl.add("dark") else cl.remove("dark")
-    }
-    // <html lang dir> follow the language: RTL layout and the Arabic font for العربية.
     LaunchedEffect(I18n.language) { I18n.applyToDocument() }
 
     val user = Session.user
     val token = Session.token
     val account = koinInject<AccountRepository>()
+    val catalog = koinInject<CatalogRepository>()
 
-    // Realtime (STOMP) lives exactly as long as the session.
-    LaunchedEffect(token) {
-        if (token != null) Comms.start() else Comms.stop()
+    // Reference data is public; load it once for every screen's lookups (area names, categories, limits).
+    LaunchedEffect(Unit) {
+        catalog.categories(); catalog.areas(); catalog.publicConfig()
     }
 
-    // Re-read the account on start: role, status and admin permissions may have changed server-side
+    // Re-read the account on start: capabilities, status and admin roles may have changed server-side
     // (a 401 / suspended answer ends the session inside ApiClient).
     LaunchedEffect(user?.id) {
         if (user == null) return@LaunchedEffect
         (account.me() as? RequestState.Success)?.data?.let { Session.updateUser(it) }
     }
 
-    // A restored session never went through sign-in, so a changed push token reaches the server here. Failures stay
-    // silent and retry on the next load: push must not affect the session.
+    // Push token registration is best effort and never affects the session.
     LaunchedEffect(user?.id) {
         if (user == null) return@LaunchedEffect
         val fcmToken = FcmService.tokenIfAllowed() ?: return@LaunchedEffect
         if (fcmToken == localStorage.getItem(FCM_SENT_KEY)) return@LaunchedEffect
-        if (account.updateProfile(ProfileUpdate(fcmToken = fcmToken)) is RequestState.Success) localStorage.setItem(FCM_SENT_KEY, fcmToken)
-    }
-
-    // Push while the tab is open: FCM is a delivery channel only; the inbox is the source of truth.
-    LaunchedEffect(user?.id) {
-        if (user == null) return@LaunchedEffect
-        val unsubscribe = FcmService.observeForegroundMessages { title, body ->
-            AppState.toast(if (body.isNotBlank()) tr("{0}: {1}", title, body) else title)
-            Comms.refreshCounts()
-        }
-        try {
-            awaitCancellation()
-        } finally {
-            unsubscribe()
-        }
+        if (account.registerPushToken(fcmToken) is RequestState.Success) localStorage.setItem(FCM_SENT_KEY, fcmToken)
     }
 
     if (user == null || token == null) {
@@ -99,11 +77,13 @@ fun App() {
         return
     }
 
-    // A new account or role (e.g. after re-login as provider) gets a fresh navigation stack.
-    key(user.id, user.role, user.adminRoles) {
-        Navigator(startScreenFor()) {
-            Layout { CurrentScreen() }
-            CommsLayer()
+    NotificationPoller()
+    val mode = AppModeState.mode
+    // A new account or mode gets a fresh navigation stack that starts at the mode's home.
+    key(user.id, mode) {
+        remember { ShellState.currentKey = homeKeyFor(mode) }
+        Navigator(homeScreenFor(mode)) {
+            AppShell { CurrentScreen() }
         }
     }
     Toast()

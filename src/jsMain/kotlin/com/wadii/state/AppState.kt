@@ -1,32 +1,31 @@
 package com.wadii.state
 
-import androidx.compose.runtime.*
-import kotlinx.browser.localStorage
-
-enum class ToastVariant { Success, Warning, Error }
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 
 /**
- * App-wide UI state that is not part of any feature: the toast and the theme.
- * The signed-in account lives in [com.wadii.core.session.Session].
+ * App-wide UI state that belongs to no feature: the toast and the badge counters shown in the navigation.
+ * The signed-in account lives in [com.wadii.core.session.Session]; the mode in `AppModeState`.
  */
 object AppState {
     var toastMessage by mutableStateOf<String?>(null)
-    var toastVariant by mutableStateOf(ToastVariant.Success)
+        private set
+    var toastIsError by mutableStateOf(false)
+        private set
+    var toastId by mutableStateOf(0)
+        private set
 
-    var darkMode by mutableStateOf(localStorage.getItem("darkMode") == "true")
+    /** Unread notifications (`GET /notifications/unread-count`), kept fresh by the comms poller. */
+    var unreadNotifications by mutableStateOf(0)
 
-    fun toggleDarkMode() {
-        darkMode = !darkMode
-        localStorage.setItem("darkMode", darkMode.toString())
-    }
+    /** Sum of `Conversation.unread` from the last conversations fetch. */
+    var unreadMessages by mutableStateOf(0)
 
     fun toast(msg: String, isError: Boolean = false) {
-        toast(msg, if (isError) ToastVariant.Error else ToastVariant.Success)
-    }
-
-    fun toast(msg: String, variant: ToastVariant) {
         toastMessage = msg
-        toastVariant = variant
+        toastIsError = isError
+        toastId += 1
     }
 
     fun clearToast() {

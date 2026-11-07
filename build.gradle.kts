@@ -27,34 +27,21 @@ kotlin {
                 implementation(libs.ktor.client.js)
                 implementation(libs.ktor.client.content.negotiation)
                 implementation(libs.ktor.serialization.kotlinx.json)
+                implementation(libs.ktor.client.logging)
 
                 implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
                 implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0")
 
                 implementation(libs.voyager.navigator)
                 implementation(libs.voyager.screenModel)
-                implementation(libs.voyager.bottomSheetNavigator)
-                implementation(libs.voyager.tabNavigator)
                 implementation(libs.voyager.transitions)
                 implementation(libs.voyager.koin)
 
                 implementation(libs.koin.core)
                 implementation(libs.koin.compose)
-//                implementation(libs.koin.compose.viewmodel)
-                implementation(libs.ktor.client.logging)
-                implementation(libs.multiplatformSettings)
 
-                //            implementation(libs.country.picker.kmp)
-                implementation(libs.sketch.compose)
-                // Provides the ability to load network images
-                implementation(libs.sketch.http)
-
-                // LiveKit Web SDK for video/voice calling
-                implementation(npm("livekit-client", "2.9.4"))
-
-                // Firebase Web SDK (Cloud Messaging) for push notification tokens
+                // Firebase Web SDK (Cloud Messaging) for push notification tokens (PUT /me/push-token)
                 implementation(npm("firebase", "11.6.0"))
-
             }
         }
     }

@@ -12,6 +12,7 @@ class UploadFile(val bytes: ByteArray, val name: String, val type: String) {
             "image/png" -> "png"
             "image/gif" -> "gif"
             "image/webp" -> "webp"
+            "application/pdf" -> "pdf"
             else -> name.substringAfterLast('.', "jpg").lowercase()
         }
 }

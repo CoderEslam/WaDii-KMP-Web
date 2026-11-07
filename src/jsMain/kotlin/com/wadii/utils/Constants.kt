@@ -1,19 +1,13 @@
 package com.wadii.utils
 
 /**
- * Where the backend runs. Endpoint paths live in each feature's repository (relative to `/api/v1`,
- * see core/network/ApiConfig.kt); do not add URL constants here.
+ * Where the backend runs. The web client is served from the same origin as the API (the dev server proxies
+ * `/api` to http://localhost:8080), so the base URL is relative. Endpoint paths live in each repository.
  */
 object Constants {
-//    const val IP = "localhost"
-//    const val PORT = ":8080"
-//    const val BASE_URL = "http://$IP$PORT"
+    const val BASE_URL = ""
 
-    const val IP = "eslam.wadii-kmp.online/api"
-    const val PORT = ""
-    const val BASE_URL = "https://$IP$PORT"
-
-    // Firebase web config (public client keys) for FCM push tokens.
+    // Firebase web config (public client keys) for FCM push tokens (PUT /me/push-token).
     const val FIREBASE_API_KEY = "AIzaSyChi41C0aEzzjctisYpqpHvzJKN6uD0v8A"
     const val FIREBASE_AUTH_DOMAIN = "wadii-kmp.firebaseapp.com"
     const val FIREBASE_PROJECT_ID = "wadii-kmp"

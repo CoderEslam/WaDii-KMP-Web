@@ -10,106 +10,108 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
-/** Account type (API_REFERENCE §1.6). Unknown wire values become [UNKNOWN] so the app never crashes on a new role. */
-enum class Role { USER, PROVIDER, ADMIN, UNKNOWN;
-    companion object { fun of(wire: String?) = entries.firstOrNull { it.name == wire } ?: UNKNOWN }
-}
-
-/** Admin permissions (§1.6). SUPER_ADMIN implies the other three. */
-enum class AdminRole { SUPER_ADMIN, SUPPORT_ADMIN, CONTENT_ADMIN, FINANCE_ADMIN;
+/** Admin sub-roles (API_V1 §1 `Me.adminRoles`). SUPER_ADMIN may do everything. */
+enum class AdminRole { SUPER_ADMIN, SUPPORT_ADMIN, FINANCE_ADMIN, CONTENT_ADMIN;
     companion object { fun of(wire: String?) = entries.firstOrNull { it.name == wire } }
 }
 
-/** Account status (§22). */
-enum class AccountStatus { ACTIVE, SUSPENDED, BANNED, UNKNOWN;
-    companion object { fun of(wire: String?) = entries.firstOrNull { it.name == wire } ?: UNKNOWN }
-}
+/** `Me.capabilities.provider` (§1). Omitted when the user never started a provider application. */
+@Serializable
+data class ProviderCapability(
+    @SerialName("providerId") val providerId: Long = 0,
+    @SerialName("applicationStatus") val applicationStatus: String? = null,
+    @SerialName("providerStatus") val providerStatus: String? = null,
+    @SerialName("canOperate") val canOperate: Boolean = false
+)
 
-/** `UserView` of the backend (§2): the signed-in account. Persisted so a reload keeps the session. */
+@Serializable
+data class Capabilities(
+    @SerialName("customer") val customer: Boolean = true,
+    @SerialName("seller") val seller: Boolean = true,
+    @SerialName("provider") val provider: ProviderCapability? = null
+)
+
+/** `Me` of API_V1 §1: the signed-in account. Persisted so a reload keeps the session. */
 @Serializable
 data class SessionUser(
     @SerialName("id") val id: Long = 0,
+    @SerialName("fullName") val fullName: String = "",
     @SerialName("email") val email: String = "",
-    @SerialName("firstName") val firstName: String = "",
-    @SerialName("lastName") val lastName: String = "",
     @SerialName("phone") val phone: String? = null,
-    @SerialName("image") val image: String? = null,
-    @SerialName("backgroundImage") val backgroundImage: String? = null,
-    @SerialName("cityId") val cityId: Long? = null,
-    @SerialName("cityName") val cityName: String? = null,
-    @SerialName("role") val role: String = "USER",
-    @SerialName("userType") val userType: Int = 0,
     @SerialName("status") val status: String? = null,
+    @SerialName("admin") val admin: Boolean = false,
     @SerialName("adminRoles") val adminRoles: List<String> = emptyList(),
+    @SerialName("capabilities") val capabilities: Capabilities = Capabilities(),
     @SerialName("createdAt") val createdAt: String? = null
 ) {
-    val fullName: String get() = "$firstName $lastName".trim()
-    val initials: String get() = listOf(firstName, lastName).mapNotNull { it.firstOrNull()?.uppercaseChar() }.joinToString("")
+    val initials: String
+        get() = fullName.split(" ").filter { it.isNotBlank() }.take(2).mapNotNull { it.firstOrNull()?.uppercaseChar() }.joinToString("")
+    val canOperateAsProvider: Boolean get() = capabilities.provider?.canOperate == true
 }
 
 /**
- * The signed-in session: JWT, the account and (for providers) the provider profile id returned by login.
- * The JWT is the only identity the server trusts (§1.5); [user] and [providerId] are for display and routing only.
+ * The signed-in session: JWT + account. The JWT is the only identity the server trusts; [user] is for display and
+ * routing. A 401 (or a suspended account) from any call ends it inside `ApiClient`.
  */
 object Session {
-    private const val KEY = "wadii.session.v1"
+    private const val KEY = "wadii.session.v2"
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
     @Serializable
-    private data class Stored(val token: String, val user: SessionUser, val providerId: Long? = null)
+    private data class Stored(val token: String, val user: SessionUser)
 
     var token by mutableStateOf<String?>(null)
         private set
     var user by mutableStateOf<SessionUser?>(null, neverEqualPolicy())
-        private set
-    var providerId by mutableStateOf<Long?>(null)
         private set
 
     /** Set when the server ended the session (401 / suspended), so the sign-in screen can explain why. */
     var endedReason by mutableStateOf<String?>(null)
 
     val isSignedIn: Boolean get() = token != null && user != null
-    val role: Role get() = Role.of(user?.role)
     val adminRoles: Set<AdminRole> get() = user?.adminRoles.orEmpty().mapNotNull { AdminRole.of(it) }.toSet()
+    val isAdmin: Boolean get() = user?.admin == true
+
+    /** True when the admin holds any of [roles]; SUPER_ADMIN holds them all. */
+    fun hasAdminRole(vararg roles: AdminRole): Boolean {
+        val mine = adminRoles
+        return isAdmin && (AdminRole.SUPER_ADMIN in mine || roles.any { it in mine })
+    }
 
     init {
         try {
             localStorage.getItem(KEY)?.let { raw ->
                 val s = json.decodeFromString<Stored>(raw)
-                token = s.token; user = s.user; providerId = s.providerId
+                token = s.token; user = s.user
             }
         } catch (_: Throwable) {
             localStorage.removeItem(KEY)
         }
-        // The pre-/api/v1 client stored these; they are not valid against the new backend.
+        // Earlier clients stored sessions for the removed API; they are not valid against this contract.
+        localStorage.removeItem("wadii.session.v1")
         localStorage.removeItem("token")
         localStorage.removeItem("user")
     }
 
-    fun start(token: String, user: SessionUser, providerId: Long?) {
+    fun start(token: String, user: SessionUser) {
         this.token = token
         this.user = user
-        this.providerId = providerId
         endedReason = null
         persist()
+        AppModeState.reconcile(user)
     }
 
-    /** Refresh the account after `/users/me` or a profile edit. */
+    /** Refresh the account after `GET /me` or a profile edit. */
     fun updateUser(user: SessionUser) {
         this.user = user
         persist()
+        AppModeState.reconcile(user)
     }
 
-    fun updateProviderId(id: Long?) {
-        providerId = id
-        persist()
-    }
-
-    /** Local sign-out. Server-side revocation is `POST /auth/logout-all`. */
+    /** Local sign-out. Server-side revocation of every token is `POST /auth/logout-all`. */
     fun end(reason: String? = null) {
         token = null
         user = null
-        providerId = null
         endedReason = reason
         localStorage.removeItem(KEY)
     }
@@ -117,6 +119,6 @@ object Session {
     private fun persist() {
         val t = token ?: return
         val u = user ?: return
-        localStorage.setItem(KEY, json.encodeToString(Stored(t, u, providerId)))
+        localStorage.setItem(KEY, json.encodeToString(Stored(t, u)))
     }
 }

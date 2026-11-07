@@ -8,3 +8,10 @@
 # Browser test dependencies and output
 /e2e/node_modules/
 /e2e/.artifacts/
+
+# Local tool state
+/.kotlin/
+/.idea/caches/
+/.codex/
+/wadii-dist.zip
+/.gradle-check.lock

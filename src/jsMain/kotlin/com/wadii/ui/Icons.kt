@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import org.jetbrains.compose.web.dom.Span
 
 /**
- * Inline SVG icon set (Lucide outlines, 24x24, stroke 2). Icons are referenced by name so that components can
+ * Inline SVG icon set (Lucide outline geometry, 24x24, drawn at stroke 1.75). Icons are referenced by name so that components can
  * keep a plain `icon: String?` parameter: a known name renders an SVG, anything else is rendered as text.
  */
 object Icons {
@@ -197,13 +197,13 @@ object Icons {
 
     fun has(name: String?): Boolean = name != null && paths.containsKey(name)
 
-    fun svg(name: String, strokeWidth: Double = 2.0): String =
+    fun svg(name: String, strokeWidth: Double = 1.75): String =
         """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="$strokeWidth" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths[name] ?: ""}</svg>"""
 }
 
 /** Renders one icon from [Icons] at [size] px. Decorative by default (aria-hidden); pass [label] to make it readable. */
 @Composable
-fun Icon(name: String, size: Int = 18, classes: String? = null, strokeWidth: Double = 2.0, label: String? = null) {
+fun Icon(name: String, size: Int = 18, classes: String? = null, strokeWidth: Double = 1.75, label: String? = null) {
     // Keyed on the name so a changed icon (sun <-> moon) re-renders its markup.
     androidx.compose.runtime.key(name, strokeWidth) {
         Span(attrs = {

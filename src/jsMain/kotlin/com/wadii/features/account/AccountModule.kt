@@ -7,7 +7,7 @@ import com.wadii.features.account.auth.SignInViewModel
 import com.wadii.features.account.profile.ProfileViewModel
 import org.koin.dsl.module
 
-/** Koin bindings of the account feature (sign-in, registration, own profile). */
+/** Koin bindings of the account area (auth, profile). */
 val accountModule = module {
     single<AccountRepository> { AccountRepositoryImpl(get()) }
     factory { SignInViewModel(get()) }

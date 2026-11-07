@@ -1,23 +1,13 @@
-//// Dev-server proxy: forward /api/* → Spring backend (strips /api prefix)
-//config.devServer = Object.assign({}, config.devServer, {
-//    port: 3005,
-//    proxy: [
-//        {
-//            context: ["/api"],
-//            target: "https://srv1881459.hstgr.cloud:8080",
-//            changeOrigin: true,
-//            pathRewrite: { "^/api": "" }
-//        }
-//    ]
-//});
+// Dev server: http://localhost:3005. Every /api call goes to the local Spring backend, path unchanged
+// (the backend serves /api/v1/...).
 config.devServer = Object.assign({}, config.devServer, {
-port: 3005,
-proxy: [
-{
-context: ["/api"],
-target: "https://eslam.wadii-kmp.online",
-changeOrigin: true,
-secure: true
-}
-]
+    port: 3005,
+    historyApiFallback: true,
+    proxy: [
+        {
+            context: ["/api"],
+            target: "http://localhost:8080",
+            changeOrigin: true
+        }
+    ]
 });

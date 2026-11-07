@@ -16,7 +16,8 @@ until mkdir "$LOCK" 2>/dev/null; do
   read -t 5 < /dev/zero 2>/dev/null || true
 done
 trap 'rmdir "$LOCK" 2>/dev/null' EXIT
-out=$(./gradlew.bat compileKotlinJs --offline -q 2>&1)
+export JAVA_HOME="C:/Program Files/Android/Android Studio/jbr"
+out=$(./gradlew.bat compileKotlinJs --offline -q -Dorg.gradle.jvmargs="-Djavax.net.ssl.trustStoreType=Windows-ROOT" 2>&1)
 errors=$(printf '%s\n' "$out" | grep -E "^e: " | sed -E 's#^e: file:///[^ ]*/src/jsMain/kotlin/com/wadii/#e: #')
 total=$(printf '%s\n' "$errors" | grep -c "^e: " || true)
 if [ -n "${1:-}" ]; then

@@ -1,123 +1,175 @@
 package com.wadii.ui
 
-import com.wadii.core.i18n.I18n
-import androidx.compose.runtime.*
 import org.jetbrains.compose.web.attributes.disabled
-import org.jetbrains.compose.web.css.*
-import org.jetbrains.compose.web.dom.*
+import androidx.compose.runtime.Composable
+import org.jetbrains.compose.web.attributes.InputType
+import org.jetbrains.compose.web.attributes.selected
+import org.jetbrains.compose.web.dom.Div
+import org.jetbrains.compose.web.dom.Input
+import org.jetbrains.compose.web.dom.Label
+import org.jetbrains.compose.web.dom.Option
+import org.jetbrains.compose.web.dom.Select
+import org.jetbrains.compose.web.dom.Span
+import org.jetbrains.compose.web.dom.Text
+import org.jetbrains.compose.web.dom.TextArea
+
+/*
+ * Form fields. Every field renders a visible <label for>, an optional hint and an error linked with
+ * aria-describedby / aria-invalid. Values are Strings; parse numbers in the ViewModel (see [parseMoney]).
+ */
 
 @Composable
-fun Checkbox(id: String, label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit, disabled: Boolean = false) {
-    Label(attrs = {
-        attr("for", id)
-        classes("inline-flex", "items-center", "gap-2", if (disabled) "cursor-not-allowed" else "cursor-pointer")
-    }) {
-        CheckboxInput(checked = checked, attrs = {
-            attr("id", id)
-            classes("rounded-neu-sm")
-            style { property("width", "16px"); property("height", "16px"); property("accent-color", "var(--brand)") }
-            onInput { onCheckedChange(it.value) }
-            if (disabled) disabled()
-        })
-        Span(attrs = { classes("text-sm", if (disabled) "text-fg-disabled" else "text-body") }) { Text(label) }
-    }
-}
-
-@Composable
-fun <T> RadioGroup(name: String, options: List<T>, selected: T, itemLabel: (T) -> String, onSelect: (T) -> Unit) {
-    Div(attrs = { classes("flex", "flex-col", "gap-3") }) {
-        options.forEachIndexed { i, option ->
-            val id = "$name-$i"
-            val isChecked = option == selected
-            Label(attrs = { attr("for", id); classes("inline-flex", "items-center", "gap-2", "cursor-pointer") }) {
-                RadioInput(checked = isChecked, attrs = {
-                    attr("id", id)
-                    attr("name", name)
-                    style { property("width", "16px"); property("height", "16px"); property("accent-color", "var(--brand)") }
-                    onInput { if (it.value) onSelect(option) }
-                })
-                Span(attrs = { classes("text-sm", "text-body") }) { Text(itemLabel(option)) }
-            }
-        }
-    }
-}
-
-@Composable
-fun Toggle(id: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit, disabled: Boolean = false, label: String? = null) {
-    Label(attrs = {
-        attr("for", id)
-        classes("inline-flex", "items-center", "gap-3", if (disabled) "cursor-not-allowed" else "cursor-pointer")
-    }) {
-        Div(attrs = {
-            classes("relative", "rounded-full", "transition-colors", "flex-shrink-0")
-            style {
-                property("width", "40px"); property("height", "22px")
-                property("background", if (disabled) "var(--surface-tertiary)" else if (checked) "var(--brand)" else "var(--surface-quaternary)")
-            }
-        }) {
-            CheckboxInput(checked = checked, attrs = {
-                attr("id", id)
-                style {
-                    property("position", "absolute"); property("inset", "0"); property("opacity", "0")
-                    property("margin", "0"); property("cursor", if (disabled) "not-allowed" else "pointer")
-                }
-                onInput { onCheckedChange(it.value) }
-                if (disabled) disabled()
-            })
-            Div(attrs = {
-                classes("absolute", "rounded-full", "bg-toggle-thumb", "transition-transform")
-                style {
-                    property("top", "2px"); property("inset-inline-start", "2px")
-                    property("width", "18px"); property("height", "18px")
-                    property("border", "2px solid var(--border-buffer)")
-                    property("transform", if (!checked) "translateX(0)" else if (I18n.isRtl) "translateX(-18px)" else "translateX(18px)")
-                    property("pointer-events", "none")
-                }
-            }) {}
-        }
-        if (label != null) Span(attrs = { classes("text-sm", if (disabled) "text-fg-disabled" else "text-body") }) { Text(label) }
-    }
-}
-
-@Composable
-fun ButtonGroup(content: @Composable () -> Unit) {
-    Div(attrs = { classes("neu-button-group") }) { content() }
-}
-
-@Composable
-fun <T> SelectField(
-    label: String,
-    options: List<T>,
-    selected: T,
-    optionLabel: (T) -> String,
-    required: Boolean = false,
-    error: String? = null,
-    onSelect: (T) -> Unit
-) {
-    Div(attrs = { classes("flex", "flex-col", "gap-2") }) {
-        Label(attrs = { classes("text-sm", "font-medium", "text-heading") }) {
+private fun FieldFrame(id: String, label: String, hint: String?, error: String?, required: Boolean, content: @Composable (describedBy: String?) -> Unit) {
+    val hintId = "$id-hint"
+    val errId = "$id-err"
+    val describedBy = listOfNotNull(hint?.let { hintId }, error?.let { errId }).joinToString(" ").ifBlank { null }
+    Div(attrs = { cls("field") }) {
+        Label(forId = id) {
             Text(label)
-            if (required) Span(attrs = { classes("text-fg-danger", "ms-0.5") }) { Text("*") }
+            if (required) Span(attrs = { attr("aria-hidden", "true"); cls("muted") }) { Text(" *") }
         }
-        Select(attrs = {
-            classes(*classNames(
-                "w-full", "px-4", "py-2.5", "min-h-11", "border", "border-default-medium", "rounded-neu-base",
-                "bg-surface", "shadow-neu-inset", "text-sm", "text-heading",
-                "focus:outline-none", "focus:ring-2", "focus:ring-brand", "focus:border-brand",
-                if (error != null) "input-invalid" else null
-            ))
-            if (error != null) attr("aria-invalid", "true")
-            onChange { event ->
-                val idx = (event.target as? org.w3c.dom.HTMLSelectElement)?.selectedIndex ?: -1
-                if (idx in options.indices) onSelect(options[idx])
-            }
-        }) {
-            options.forEach { opt ->
-                Option(value = optionLabel(opt), attrs = { if (opt == selected) attr("selected", "true") }) {
-                    Text(optionLabel(opt))
-                }
-            }
-        }
-        if (error != null) P(attrs = { classes("field-error"); attr("role", "alert") }) { Text(error) }
+        content(describedBy)
+        if (hint != null) Span(attrs = { cls("hint"); id(hintId) }) { Text(hint) }
+        if (error != null) Span(attrs = { cls("err"); id(errId) }) { Text(error) }
     }
+}
+
+/**
+ * Single-line text input. [type]: "text", "email", "tel", "password", "search", "date", "time", "datetime-local".
+ * [inputMode] "decimal" / "numeric" gives phones the number pad without the quirks of type=number.
+ */
+@Composable
+fun TextField(
+    label: String,
+    value: String,
+    onChange: (String) -> Unit,
+    type: String = "text",
+    hint: String? = null,
+    error: String? = null,
+    placeholder: String? = null,
+    required: Boolean = false,
+    inputMode: String? = null,
+    autocomplete: String? = null,
+    maxLength: Int? = null,
+    enabled: Boolean = true,
+    min: String? = null,
+    max: String? = null
+) {
+    val id = rememberDomId("in")
+    FieldFrame(id, label, hint, error, required) { describedBy ->
+        val inputType: InputType<String> = when (type) {
+            "email" -> InputType.Email
+            "tel" -> InputType.Tel
+            "password" -> InputType.Password
+            "search" -> InputType.Search
+            "date" -> InputType.Date
+            "time" -> InputType.Time
+            "datetime-local" -> InputType.DateTimeLocal
+            "url" -> InputType.Url
+            else -> InputType.Text
+        }
+        Input(inputType) {
+            id(id); cls("input")
+            value(value)
+            onInput { onChange(it.value) }
+            if (placeholder != null) attr("placeholder", placeholder)
+            if (required) attr("required", "")
+            if (inputMode != null) attr("inputmode", inputMode)
+            if (autocomplete != null) attr("autocomplete", autocomplete)
+            if (maxLength != null) attr("maxlength", maxLength.toString())
+            if (min != null) attr("min", min)
+            if (max != null) attr("max", max)
+            if (!enabled) disabled()
+            if (error != null) attr("aria-invalid", "true")
+            if (describedBy != null) attr("aria-describedby", describedBy)
+        }
+    }
+}
+
+/** Money / number input as text with the decimal keypad. Parse with [parseMoney] / [parseIntOrNull]. */
+@Composable
+fun NumberField(label: String, value: String, onChange: (String) -> Unit, hint: String? = null, error: String? = null, required: Boolean = false, integer: Boolean = false, enabled: Boolean = true) =
+    TextField(label, value, { v -> onChange(v.filter { it.isDigit() || (!integer && (it == '.' || it == ',')) }.replace(',', '.')) },
+        hint = hint, error = error, required = required, inputMode = if (integer) "numeric" else "decimal", enabled = enabled)
+
+@Composable
+fun TextAreaField(
+    label: String,
+    value: String,
+    onChange: (String) -> Unit,
+    hint: String? = null,
+    error: String? = null,
+    required: Boolean = false,
+    rows: Int = 4,
+    maxLength: Int? = null,
+    placeholder: String? = null
+) {
+    val id = rememberDomId("ta")
+    FieldFrame(id, label, hint, error, required) { describedBy ->
+        TextArea(value = value, attrs = {
+            id(id); cls("textarea"); attr("rows", rows.toString())
+            onInput { onChange(it.value) }
+            if (maxLength != null) attr("maxlength", maxLength.toString())
+            if (placeholder != null) attr("placeholder", placeholder)
+            if (error != null) attr("aria-invalid", "true")
+            if (describedBy != null) attr("aria-describedby", describedBy)
+        })
+    }
+}
+
+/** Native select (best on phones). [options] are value → label; [emptyLabel] adds a "" option first. */
+@Composable
+fun SelectField(
+    label: String,
+    value: String,
+    options: List<Pair<String, String>>,
+    onChange: (String) -> Unit,
+    hint: String? = null,
+    error: String? = null,
+    required: Boolean = false,
+    emptyLabel: String? = null,
+    enabled: Boolean = true
+) {
+    val id = rememberDomId("sel")
+    FieldFrame(id, label, hint, error, required) { describedBy ->
+        Select(attrs = {
+            id(id); cls("select")
+            onChange { e -> onChange(e.value ?: "") }
+            if (!enabled) disabled()
+            if (error != null) attr("aria-invalid", "true")
+            if (describedBy != null) attr("aria-describedby", describedBy)
+        }) {
+            if (emptyLabel != null) Option("", attrs = { if (value.isEmpty()) selected() }) { Text(emptyLabel) }
+            options.forEach { (v, l) -> Option(v, attrs = { if (v == value) selected() }) { Text(l) } }
+        }
+    }
+}
+
+/** Checkbox with its label as the click target (≥44px tall). */
+@Composable
+fun CheckField(label: String, checked: Boolean, onChange: (Boolean) -> Unit, hint: String? = null, enabled: Boolean = true) {
+    val id = rememberDomId("cb")
+    Label(forId = id, attrs = { cls("check") }) {
+        Input(InputType.Checkbox) {
+            id(id); checked(checked)
+            onChange { onChange(it.value) }
+            if (!enabled) disabled()
+        }
+        Span(attrs = { cls("stack-sm") }) {
+            Span { Text(label) }
+            if (hint != null) Span(attrs = { cls("muted", "small") }) { Text(hint) }
+        }
+    }
+}
+
+/** "1,250.5" → 1250.5; null when blank or not a number. */
+fun parseMoney(text: String): Double? = text.trim().replace(",", "").takeIf { it.isNotEmpty() }?.toDoubleOrNull()
+
+fun parseIntOrNull(text: String): Int? = text.trim().takeIf { it.isNotEmpty() }?.toIntOrNull()
+
+/** Money as an input string without trailing ".0". */
+fun moneyInput(v: Double?): String = when {
+    v == null -> ""
+    v == kotlin.math.floor(v) -> v.toLong().toString()
+    else -> v.toString()
 }

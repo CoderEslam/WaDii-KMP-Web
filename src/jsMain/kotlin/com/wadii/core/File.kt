@@ -1,9 +1,20 @@
 package com.wadii.core
 
-import com.wadii.data.api.createHttpClient
 import kotlinx.coroutines.suspendCancellableCoroutine
 import org.w3c.files.File
-import kotlin.coroutines.suspendCoroutine
+
+/** A picked file ready for a multipart upload: bytes plus the real name and MIME type the server validates. */
+class UploadFile(val bytes: ByteArray, val name: String, val type: String) {
+    /** Extension derived from the MIME type first (what the server checks), then from the file name. */
+    val extension: String
+        get() = when (type.lowercase()) {
+            "image/jpeg", "image/jpg" -> "jpg"
+            "image/png" -> "png"
+            "image/gif" -> "gif"
+            "image/webp" -> "webp"
+            else -> name.substringAfterLast('.', "jpg").lowercase()
+        }
+}
 
 suspend fun File.readBytes(): ByteArray = suspendCancellableCoroutine { cont ->
     val reader = org.w3c.files.FileReader()
@@ -17,3 +28,5 @@ suspend fun File.readBytes(): ByteArray = suspendCancellableCoroutine { cont ->
     reader.onerror = { cont.resumeWith(Result.success(ByteArray(0))); Unit }
     reader.readAsArrayBuffer(this)
 }
+
+suspend fun File.toUpload(): UploadFile = UploadFile(readBytes(), name, type.ifBlank { "image/jpeg" })

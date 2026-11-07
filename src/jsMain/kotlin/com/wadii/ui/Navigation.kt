@@ -1,5 +1,7 @@
 package com.wadii.ui
 
+import com.wadii.core.i18n.tr
+import com.wadii.core.i18n.I18n
 import androidx.compose.runtime.*
 import org.jetbrains.compose.web.attributes.disabled
 import org.jetbrains.compose.web.css.*
@@ -32,7 +34,7 @@ fun Tabs(
                     }
                     onClick { onSelect(i) }
                 }) {
-                    icons?.getOrNull(i)?.let { Span { Text(it) } }
+                    icons?.getOrNull(i)?.let { IconOrText(it, 16) }
                     Text(label)
                 }
             }
@@ -49,7 +51,7 @@ fun Tabs(
                     style { property("border", "none"); property("cursor", "pointer") }
                     onClick { onSelect(i) }
                 }) {
-                    icons?.getOrNull(i)?.let { Span { Text(it) } }
+                    icons?.getOrNull(i)?.let { IconOrText(it, 16) }
                     Text(label)
                 }
             }
@@ -61,9 +63,9 @@ fun Tabs(
                     classes(*classNames(
                         "flex-1", "px-4", "py-4", "text-sm", "font-medium", "text-center", "transition-colors",
                         "bg-surface", "border", "border-default",
-                        if (i > 0) "-ml-px" else null,
-                        if (i == 0) "rounded-l-neu-base" else null,
-                        if (i == tabs.lastIndex) "rounded-r-neu-base" else null,
+                        if (i > 0) "-ms-px" else null,
+                        if (i == 0) "rounded-s-neu-base" else null,
+                        if (i == tabs.lastIndex) "rounded-e-neu-base" else null,
                         if (active) "bg-surface-secondary text-fg-brand" else "text-body hover:bg-surface-secondary-medium hover:text-heading"
                     ))
                     style { property("cursor", "pointer") }
@@ -81,19 +83,20 @@ fun Pagination(page: Int, totalPages: Int, onPageChange: (Int) -> Unit) {
         Button(attrs = {
             classes(
                 "flex", "items-center", "justify-center", "bg-surface-secondary-medium",
-                "border", "border-default-medium", "rounded-l-neu-base", "text-body", "font-medium",
+                "border", "border-default-medium", "rounded-s-neu-base", "text-body", "font-medium",
                 "hover:bg-surface-tertiary-medium", "hover:text-heading", "transition-colors",
                 "disabled:opacity-50", "disabled:cursor-not-allowed"
             )
             style { property("height", "36px"); property("padding", "0 12px"); property("cursor", "pointer") }
+            attr("aria-label", tr("Previous page"))
             onClick { if (page > 1) onPageChange(page - 1) }
             if (page <= 1) disabled()
-        }) { Text("‹") }
+        }) { Text(if (I18n.isRtl) "›" else "‹") }
         (1..totalPages).forEach { p ->
             val active = p == page
             Button(attrs = {
                 classes(*classNames(
-                    "flex", "items-center", "justify-center", "-ml-px",
+                    "flex", "items-center", "justify-center", "-ms-px",
                     "border", "border-default-medium", "font-medium", "transition-colors",
                     if (active) "bg-surface-tertiary-medium text-fg-brand" else "bg-surface-secondary-medium text-body hover:bg-surface-tertiary-medium hover:text-heading"
                 ))
@@ -103,15 +106,16 @@ fun Pagination(page: Int, totalPages: Int, onPageChange: (Int) -> Unit) {
         }
         Button(attrs = {
             classes(
-                "flex", "items-center", "justify-center", "-ml-px", "bg-surface-secondary-medium",
-                "border", "border-default-medium", "rounded-r-neu-base", "text-body", "font-medium",
+                "flex", "items-center", "justify-center", "-ms-px", "bg-surface-secondary-medium",
+                "border", "border-default-medium", "rounded-e-neu-base", "text-body", "font-medium",
                 "hover:bg-surface-tertiary-medium", "hover:text-heading", "transition-colors",
                 "disabled:opacity-50", "disabled:cursor-not-allowed"
             )
             style { property("height", "36px"); property("padding", "0 12px"); property("cursor", "pointer") }
+            attr("aria-label", tr("Next page"))
             onClick { if (page < totalPages) onPageChange(page + 1) }
             if (page >= totalPages) disabled()
-        }) { Text("›") }
+        }) { Text(if (I18n.isRtl) "‹" else "›") }
     }
 }
 

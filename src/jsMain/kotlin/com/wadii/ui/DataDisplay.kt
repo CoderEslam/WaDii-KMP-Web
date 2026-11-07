@@ -24,7 +24,7 @@ fun Table(headers: List<String>, rows: List<List<@Composable () -> Unit>>, rowHe
                 Tr {
                     headers.forEach { h ->
                         Th(attrs = {
-                            classes("text-left", "font-medium", "text-body", "bg-surface-secondary")
+                            classes("text-start", "font-medium", "text-body", "bg-surface-secondary")
                             style { property("padding", "12px 24px"); property("border-bottom", "1px solid var(--border-default)") }
                         }) { Text(h) }
                     }
@@ -67,22 +67,29 @@ fun Avatar(
     shape: AvatarShape = AvatarShape.Circle,
     bordered: Boolean = false
 ) {
+    // "download.jpeg" is the server's placeholder name; it is not a real photo. A broken image also falls back to initials.
+    val usable = imageUrl?.takeIf { it.isNotBlank() && !it.endsWith("/download.jpeg") && it != "download.jpeg" }
+    var failed by androidx.compose.runtime.remember(usable) { androidx.compose.runtime.mutableStateOf(false) }
     Div(attrs = {
         classes(*classNames(
-            "inline-flex", "items-center", "justify-center", "bg-surface-secondary", "text-body", "font-medium",
-            "flex-shrink-0", if (shape == AvatarShape.Circle) "rounded-full" else size.radiusClass,
-            if (bordered) "border-2 border-default" else null
+            "inline-flex", "items-center", "justify-center", "bg-brand-softer", "text-fg-brand-strong", "font-display", "font-semibold",
+            "flex-shrink-0", "select-none", if (shape == AvatarShape.Circle) "rounded-full" else size.radiusClass,
+            if (bordered) "border-2 border-surface shadow-neu-sm" else null
         ))
         style {
             property("width", "${size.px}px"); property("height", "${size.px}px")
-            property("font-size", "${(size.px * 0.4).toInt()}px")
+            property("font-size", "${(size.px * 0.42).toInt()}px")
             property("overflow", "hidden")
         }
+        attr("aria-hidden", "true")
     }) {
-        if (imageUrl != null) {
-            Img(src = imageUrl, attrs = { style { property("width", "100%"); property("height", "100%"); property("object-fit", "cover") } })
+        if (usable != null && !failed) {
+            Img(src = usable, alt = "", attrs = {
+                style { property("width", "100%"); property("height", "100%"); property("object-fit", "cover") }
+                addEventListener("error") { failed = true }
+            })
         } else {
-            Text(initials)
+            Text(initials.take(2))
         }
     }
 }
@@ -142,5 +149,5 @@ fun IconShape(
             property("width", "${size.container}px"); property("height", "${size.container}px")
             property("font-size", "${size.icon}px")
         }
-    }) { Text(icon) }
+    }) { IconOrText(icon, size.icon) }
 }

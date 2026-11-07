@@ -1,5 +1,6 @@
 package com.wadii.ui
 
+import com.wadii.core.i18n.I18n
 import androidx.compose.runtime.*
 import org.jetbrains.compose.web.attributes.disabled
 import org.jetbrains.compose.web.css.*
@@ -66,10 +67,10 @@ fun Toggle(id: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit, dis
             Div(attrs = {
                 classes("absolute", "rounded-full", "bg-toggle-thumb", "transition-transform")
                 style {
-                    property("top", "2px"); property("left", "2px")
+                    property("top", "2px"); property("inset-inline-start", "2px")
                     property("width", "18px"); property("height", "18px")
                     property("border", "2px solid var(--border-buffer)")
-                    property("transform", if (checked) "translateX(18px)" else "translateX(0)")
+                    property("transform", if (!checked) "translateX(0)" else if (I18n.isRtl) "translateX(-18px)" else "translateX(18px)")
                     property("pointer-events", "none")
                 }
             }) {}
@@ -96,7 +97,7 @@ fun <T> SelectField(
     Div(attrs = { classes("flex", "flex-col", "gap-2") }) {
         Label(attrs = { classes("text-sm", "font-medium", "text-heading") }) {
             Text(label)
-            if (required) Span(attrs = { classes("text-fg-danger", "ml-0.5") }) { Text("*") }
+            if (required) Span(attrs = { classes("text-fg-danger", "ms-0.5") }) { Text("*") }
         }
         Select(attrs = {
             classes(*classNames(

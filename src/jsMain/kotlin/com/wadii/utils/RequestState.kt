@@ -17,8 +17,17 @@ sealed class RequestState<out T>() {
     data object Idle : RequestState<Nothing>()
     data object Loading : RequestState<Nothing>()
     data class Success<T>(val data: T) : RequestState<T>()
-    data class Error(val message: String, val code: StatusCode = StatusCode.Unknown) :
-        RequestState<Nothing>()
+    /**
+     * [message] is already user-facing (see `core.network.ErrorCodes`). [apiCode] is the backend business code
+     * (`OFFER_EXPIRED`, `ACCESS_DENIED`, ...) or null for transport failures; [details] lists field errors of
+     * `VALIDATION_FAILED`.
+     */
+    data class Error(
+        val message: String,
+        val code: StatusCode = StatusCode.Unknown,
+        val apiCode: String? = null,
+        val details: Map<String, String> = emptyMap()
+    ) : RequestState<Nothing>()
 
     fun isLoading() = this is Loading
     fun isSuccess() = this is Success
@@ -44,6 +53,9 @@ sealed class RequestState<out T>() {
     fun getErrorMessage() = (this as Error).message
 
     fun getErrorCode() = (this as Error).code
+
+    /** Backend business code of an [Error], or null. */
+    fun apiCodeOrNull(): String? = (this as? Error)?.apiCode
 
     fun getErrorMessageOrEmpty(): String {
         return try {
@@ -131,18 +143,26 @@ sealed class RequestState<out T>() {
             }
         }
     }
+
+    /** Maps the success value (DTO -> domain in repositories); errors and loading pass through. */
+    inline fun <R> map(transform: (T) -> R): RequestState<R> = when (this) {
+        is Success -> Success(transform(data))
+        is Error -> this
+        is Loading -> Loading
+        is Idle -> Idle
+    }
+
+    /** Like [handelState] but hands the whole [Error] over, so callers can branch on [Error.apiCode]. */
+    fun handle(
+        onLoading: () -> Unit = {},
+        onSuccess: (T) -> Unit = {},
+        onError: (Error) -> Unit = {},
+    ) {
+        when (this) {
+            is Loading -> onLoading()
+            is Success -> onSuccess(data)
+            is Error -> onError(this)
+            is Idle -> {}
+        }
+    }
 }
-
-
-@Serializable
-data class ProductDto(
-    val id: Long,
-    val title: String,
-    val price: Double
-)
-
-@Serializable
-data class ProductResponseDto(
-    val products: List<ProductDto>,
-    val total: Long
-)

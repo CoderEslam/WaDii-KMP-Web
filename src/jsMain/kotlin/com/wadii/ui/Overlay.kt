@@ -1,5 +1,6 @@
 package com.wadii.ui
 
+import com.wadii.core.i18n.tr
 import androidx.compose.runtime.*
 import org.jetbrains.compose.web.attributes.InputType
 import org.jetbrains.compose.web.css.*
@@ -36,9 +37,9 @@ fun Modal(
                     Div(attrs = { classes("p-6", "text-center") }) {
                         if (icon != null) {
                             Div(attrs = {
-                                classes("mx-auto", "mb-4", "flex", "items-center", "justify-center", "rounded-full", "bg-surface-secondary", "text-2xl")
-                                style { property("width", "48px"); property("height", "48px") }
-                            }) { Text(icon) }
+                                classes("mx-auto", "mb-4", "flex", "items-center", "justify-center", "rounded-full", "bg-brand-softer", "text-fg-brand", "text-2xl")
+                                style { property("width", "52px"); property("height", "52px") }
+                            }) { IconOrText(icon, 24) }
                         }
                         H2(attrs = { classes("text-lg", "font-semibold", "text-heading", "mb-2") }) { Text(title) }
                         Div(attrs = { classes("text-sm", "text-body") }) { content() }
@@ -66,11 +67,7 @@ fun Modal(
 
 @Composable
 private fun ModalCloseButton(onClick: () -> Unit) {
-    Button(attrs = {
-        classes("rounded-neu-base", "text-body", "hover:shadow-neu-sm", "active:shadow-neu-inset", "transition-all", "flex", "items-center", "justify-center")
-        style { property("padding", "6px"); property("background", "var(--surface)"); property("border", "none"); property("cursor", "pointer") }
-        onClick { onClick() }
-    }) { Text("✕") }
+    IconButton(Icons.X, "Close") { onClick() }
 }
 
 @Composable
@@ -94,12 +91,12 @@ fun ImageLightbox(src: String?, onDismiss: () -> Unit) {
         Button(attrs = {
             classes("fixed", "flex", "items-center", "justify-center", "rounded-full", "bg-black/50", "text-white", "hover:bg-black/70", "transition-colors")
             style {
-                property("top", "16px"); property("right", "16px")
+                property("top", "16px"); property("inset-inline-end", "16px")
                 property("width", "36px"); property("height", "36px")
                 property("border", "none"); property("cursor", "pointer"); property("font-size", "18px")
             }
             onClick { onDismiss() }
-        }) { Text("✕") }
+        }) { Icon(Icons.X, 16) }
     }
 }
 
@@ -115,17 +112,29 @@ private fun alertTokens(variant: AlertVariant): Triple<String, String, String> =
 @Composable
 fun Alert(variant: AlertVariant, body: String, heading: String? = null, onDismiss: (() -> Unit)? = null) {
     val (bg, border, text) = alertTokens(variant)
-    Div(attrs = { classes(bg, border, text, "border", "rounded-neu-base", "p-4", "flex", "items-start", "gap-3") }) {
+    val icon = when (variant) {
+        AlertVariant.Brand -> Icons.INFO
+        AlertVariant.Success -> Icons.CHECK_CIRCLE
+        AlertVariant.Danger -> Icons.X_CIRCLE
+        AlertVariant.Warning -> Icons.ALERT
+    }
+    Div(attrs = {
+        classes(bg, border, text, "border", "rounded-neu-base", "p-4", "flex", "items-start", "gap-3")
+        attr("role", if (variant == AlertVariant.Danger) "alert" else "status")
+    }) {
+        Icon(icon, 20, "mt-0.5")
         Div(attrs = { classes("flex-1") }) {
             if (heading != null) P(attrs = { classes("text-base", "font-medium", "mb-1") }) { Text(heading) }
             P(attrs = { classes("text-sm"); style { property("line-height", "1.6") } }) { Text(body) }
         }
         if (onDismiss != null) {
             Button(attrs = {
-                classes("flex-shrink-0", "opacity-60", "hover:opacity-100", "transition-opacity")
+                classes("flex-shrink-0", "opacity-60", "hover:opacity-100", "transition-opacity", "inline-flex")
+                attr("type", "button")
+                attr("aria-label", tr("Dismiss"))
                 style { property("background", "none"); property("border", "none"); property("cursor", "pointer"); property("color", "inherit"); property("padding", "0") }
                 onClick { onDismiss() }
-            }) { Text("✕") }
+            }) { Icon(Icons.X, 16) }
         }
     }
 }
@@ -190,7 +199,7 @@ fun <T> Dropdown(
                     Div(attrs = { classes("p-2") }) {
                         Input(type = InputType.Text, attrs = {
                             classes("w-full", "px-3", "py-2", "text-sm", "rounded-neu-default", "bg-surface", "shadow-neu-inset", "border", "border-default-medium")
-                            attr("placeholder", "Search…")
+                            attr("placeholder", tr("Search…"))
                             attr("value", query)
                             onInput { query = it.value }
                         })
@@ -207,7 +216,7 @@ fun <T> Dropdown(
                             onClick { onSelect(item); expanded = false }
                         }) {
                             val icon = itemIcon?.invoke(item)
-                            if (icon != null) Span(attrs = { classes("mr-2", "text-body") }) { Text(icon) }
+                            if (icon != null) Span(attrs = { classes("me-2", "text-body") }) { Text(icon) }
                             Text(itemLabel(item))
                         }
                     }

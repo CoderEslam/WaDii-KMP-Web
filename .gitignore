@@ -5,3 +5,6 @@
 
 # Firebase Admin SDK service account key — server-side secret, must never ship in the web bundle
 #src/jsMain/wadii.json
+# Browser test dependencies and output
+/e2e/node_modules/
+/e2e/.artifacts/

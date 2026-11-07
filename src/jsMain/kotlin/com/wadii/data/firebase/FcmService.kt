@@ -48,7 +48,22 @@ object FcmService {
             .unsafeCast<Promise<String>>()
             .await()
         if (permission != "granted") return null
+        registerAndGetToken()
+    }.getOrElse { error ->
+        console.error("FCM token fetch failed:", error)
+        null
+    }
 
+    /** The token without asking: a page load must not raise a permission prompt the user didn't request. */
+    suspend fun tokenIfAllowed(): String? = runCatching {
+        if (window.asDynamic().Notification?.permission != "granted") return null
+        registerAndGetToken()
+    }.getOrElse { error ->
+        console.error("FCM token fetch failed:", error)
+        null
+    }
+
+    private suspend fun registerAndGetToken(): String? {
         val serviceWorker = window.navigator.asDynamic().serviceWorker
             ?: return null
         val registration = serviceWorker
@@ -57,16 +72,13 @@ object FcmService {
             .await()
 
         val messaging = FirebaseMessaging.getMessaging(firebaseApp())
-        FirebaseMessaging.getToken(
+        return FirebaseMessaging.getToken(
             messaging,
             getTokenOptions(
                 Constants.FIREBASE_VAPID_KEY,
                 registration
             )
         ).await()
-    }.getOrElse { error ->
-        console.error("FCM token fetch failed:", error)
-        null
     }
 
     /**

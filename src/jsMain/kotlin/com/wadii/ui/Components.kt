@@ -1,5 +1,6 @@
 package com.wadii.ui
 
+import com.wadii.core.i18n.tr
 import androidx.compose.runtime.*
 import com.wadii.state.AppState
 import kotlinx.coroutines.delay
@@ -20,42 +21,48 @@ fun Spinner() {
 }
 
 @Composable
-fun LoadingScreen() {
-    Div(attrs = { classes("flex", "items-center", "justify-center", "min-h-64", "py-24") }) {
+fun LoadingScreen(label: String? = null) {
+    Div(attrs = { classes("flex", "items-center", "justify-center", "min-h-64", "py-24"); attr("role", "status") }) {
         Div(attrs = { classes("flex", "flex-col", "items-center", "gap-4") }) {
             Div(attrs = { classes("relative", "w-12", "h-12") }) {
                 Div(attrs = { classes("w-12", "h-12", "border-4", "border-brand", "border-t-transparent", "rounded-full", "animate-spin") }) {}
-                Div(attrs = {
-                    style {
-                        property("position", "absolute")
-                        property("inset", "4px")
-                        property("border", "2px solid transparent")
-                        property("border-bottom-color", "var(--secondary)")
-                        property("border-radius", "50%")
-                        property("animation", "spin 1.5s linear infinite reverse")
-                    }
-                }) {}
             }
-            P(attrs = { classes("text-body-subtle", "text-xs", "tracking-widest", "uppercase") }) { Text("Loading") }
+            P(attrs = { classes("text-body-subtle", "text-sm") }) { Text(label ?: tr("Loading")) }
         }
     }
 }
 
 @Composable
 fun LoadingSkeletons(count: Int = 4, height: String = "h-24") {
-    Div(attrs = { classes("space-y-3") }) {
+    Div(attrs = { classes("space-y-3"); attr("aria-busy", "true") }) {
         repeat(count) {
             Div(attrs = { classes("skeleton", "rounded-neu-base", height) }) {}
         }
     }
 }
 
+/**
+ * A quiet, centred placeholder. [icon] is an [Icons] name (or any short text). [action] adds a single call to action,
+ * because an empty screen should always say what to do next.
+ */
 @Composable
-fun EmptyState(icon: String, message: String, hint: String? = null) {
-    Div(attrs = { classes("bg-surface", "shadow-neu-md", "rounded-neu-base", "p-12", "text-center", "pop") }) {
-        P(attrs = { classes("text-5xl", "mb-3", "float") }) { Text(icon) }
-        P(attrs = { classes("text-heading", "font-medium") }) { Text(message) }
-        if (hint != null) P(attrs = { classes("text-sm", "text-body-subtle", "mt-1") }) { Text(hint) }
+fun EmptyState(
+    icon: String,
+    message: String,
+    hint: String? = null,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null
+) {
+    Div(attrs = { classes("bg-surface", "border", "border-default", "rounded-neu-base", "p-10", "text-center", "pop") }) {
+        Div(attrs = {
+            classes("mx-auto", "mb-4", "flex", "items-center", "justify-center", "rounded-full", "bg-surface-secondary", "text-body-subtle")
+            style { property("width", "56px"); property("height", "56px") }
+        }) { IconOrText(icon, 26) }
+        P(attrs = { classes("text-heading", "font-semibold", "text-lg", "font-display") }) { Text(message) }
+        if (hint != null) P(attrs = { classes("text-sm", "text-body-subtle", "mt-1", "max-w-md", "mx-auto") }) { Text(hint) }
+        if (actionLabel != null && onAction != null) {
+            Div(attrs = { classes("mt-5", "flex", "justify-center") }) { PrimaryButton(actionLabel, onClick = onAction) }
+        }
     }
 }
 
@@ -65,37 +72,40 @@ fun Toast() {
     val variant = AppState.toastVariant
 
     LaunchedEffect(msg) {
-        delay(3000)
+        delay(3200)
         AppState.clearToast()
     }
 
     val (bg, border, text, icon) = when (variant) {
-        com.wadii.state.ToastVariant.Success -> arrayOf("bg-success-soft", "border-success-subtle", "text-fg-success-strong", "✓")
-        com.wadii.state.ToastVariant.Warning -> arrayOf("bg-warning-soft", "border-warning-subtle", "text-fg-warning", "⚠")
-        com.wadii.state.ToastVariant.Error   -> arrayOf("bg-danger-soft", "border-danger-subtle", "text-fg-danger-strong", "✕")
+        com.wadii.state.ToastVariant.Success -> arrayOf("bg-success-soft", "border-success-subtle", "text-fg-success-strong", Icons.CHECK_CIRCLE)
+        com.wadii.state.ToastVariant.Warning -> arrayOf("bg-warning-soft", "border-warning-subtle", "text-fg-warning", Icons.ALERT)
+        com.wadii.state.ToastVariant.Error   -> arrayOf("bg-danger-soft", "border-danger-subtle", "text-fg-danger-strong", Icons.X_CIRCLE)
     }
 
     Div(attrs = {
         classes(
-            "fixed", "top-4", "right-4", "z-50",
-            "px-5", "py-3", "rounded-neu-base", "shadow-neu-lg", "border",
+            "fixed", "top-4", "end-4", "z-50", "max-w-sm",
+            "px-4", "py-3", "rounded-neu-base", "shadow-neu-lg", "border",
             "text-sm", "font-medium",
-            "toast-enter", "flex", "items-center", "gap-2",
+            "toast-enter", "flex", "items-start", "gap-2.5",
             bg, border, text
         )
+        attr("role", "status")
+        attr("aria-live", "polite")
     }) {
-        Text("$icon  $msg")
+        Icon(icon, 18, "mt-0.5")
+        Span { Text(msg) }
     }
 }
 
+/** A white panel on the grey floor. Pass hover classes to make it read as clickable. */
 @Composable
 fun Card(classes: String = "", content: @Composable () -> Unit) {
-    // Cards that already declare a hover shadow are clickable: give them a gentle lift too.
     val lift = if (classes.contains("hover:shadow-neu-md")) " card-lift" else ""
     Div(attrs = {
-        classes("bg-surface", "border", "border-default", "rounded-neu-base", "shadow-neu-md")
+        classes("bg-surface", "border", "border-default", "rounded-neu-base", "shadow-neu-xs")
         if (classes.isNotEmpty()) attr("class",
-            "bg-surface border border-default rounded-neu-base shadow-neu-md $classes$lift")
+            "bg-surface border border-default rounded-neu-base shadow-neu-xs $classes$lift")
     }) { content() }
 }
 
@@ -105,8 +115,8 @@ private data class BadgeTokens(val bg: String, val border: String, val text: Str
 
 private fun badgeTokens(variant: BadgeVariant): BadgeTokens = when (variant) {
     BadgeVariant.Brand       -> BadgeTokens("bg-brand-softer", "border-brand-subtle", "text-fg-brand-strong", "hover:bg-brand-soft")
-    BadgeVariant.Alternative -> BadgeTokens("bg-surface", "border-default", "text-heading", "hover:bg-surface-tertiary")
-    BadgeVariant.Gray        -> BadgeTokens("bg-surface-secondary-medium", "border-default", "text-heading", "hover:bg-surface-quaternary")
+    BadgeVariant.Alternative -> BadgeTokens("bg-surface", "border-default-medium", "text-heading", "hover:bg-surface-tertiary")
+    BadgeVariant.Gray        -> BadgeTokens("bg-surface-secondary-medium", "border-default", "text-body", "hover:bg-surface-quaternary")
     BadgeVariant.Danger      -> BadgeTokens("bg-danger-soft", "border-danger-subtle", "text-fg-danger-strong", "hover:bg-danger-medium")
     BadgeVariant.Success     -> BadgeTokens("bg-success-soft", "border-success-subtle", "text-fg-success-strong", "hover:bg-success-medium")
     BadgeVariant.Warning     -> BadgeTokens("bg-warning-soft", "border-warning-subtle", "text-fg-warning", "hover:bg-warning-medium")
@@ -125,99 +135,132 @@ fun Badge(
     val t = badgeTokens(variant)
     Span(attrs = {
         classes(
-            t.bg, t.border, t.text, "border", "inline-flex", "items-center",
+            t.bg, t.border, t.text, "border", "inline-flex", "items-center", "whitespace-nowrap",
             if (large) "gap-1.5" else "gap-1",
-            if (large) "text-sm" else "text-xs", "font-medium",
-            if (large) "px-2" else "px-2.5",
+            if (large) "text-sm" else "text-xs", "font-semibold",
+            if (large) "px-3" else "px-2.5",
             if (large) "py-1" else "py-0.5",
             if (pill) "rounded-full" else "rounded-neu-default"
         )
     }) {
-        if (icon != null) Span(attrs = { classes(if (large) "text-sm" else "text-xs") }) { Text(icon) }
+        if (icon != null) IconOrText(icon, if (large) 14 else 12)
         Text(text)
         if (onDismiss != null) {
             Button(attrs = {
                 classes("inline-flex", "items-center", "justify-center", "rounded-full", "transition-colors", t.closeHover)
+                attr("aria-label", tr("Remove {0}", text))
                 style {
                     property("background", "none"); property("border", "none"); property("cursor", "pointer")
-                    property("padding", "1px"); property("color", "inherit"); property("line-height", "1")
-                    property("font-size", if (large) "12px" else "10px")
+                    property("padding", "2px"); property("color", "inherit"); property("line-height", "1")
                 }
                 onClick { onDismiss() }
-            }) { Text("✕") }
+            }) { Icon(Icons.X, 12) }
         }
     }
 }
 
-private val neuButtonTextColor = mapOf(
-    "brand" to "text-fg-brand",
-    "secondary" to "text-body",
-    "success" to "text-fg-success",
-    "danger" to "text-fg-danger",
-    "ghost" to "text-body"
-)
+private enum class ButtonKind { Solid, Secondary, Success, Danger, Ghost }
 
 @Composable
-private fun neuButtonBase(
+private fun buttonBase(
     text: String,
-    textColorClass: String,
-    ghost: Boolean,
+    kind: ButtonKind,
     loading: Boolean,
     fullWidth: Boolean,
     icon: String?,
     disabledState: Boolean,
     onClick: () -> Unit
 ) {
+    val look = when (kind) {
+        ButtonKind.Solid -> "btn-solid-brand font-semibold"
+        ButtonKind.Secondary -> "bg-surface border border-default-medium text-heading shadow-neu-xs hover:border-default-strong hover:shadow-neu-sm"
+        ButtonKind.Success -> "bg-success-soft border border-success-subtle text-fg-success-strong hover:bg-success-medium"
+        ButtonKind.Danger -> "bg-danger-soft border border-danger-subtle text-fg-danger-strong hover:bg-danger-medium"
+        ButtonKind.Ghost -> "bg-transparent border border-transparent text-body hover:bg-surface-secondary hover:text-heading"
+    }
     Button(attrs = {
         classes(*classNames(
-            if (fullWidth) "w-full" else null, "px-5", "py-2.5", "min-h-11", "bg-surface", "border", "border-default",
-            textColorClass, "font-medium", "rounded-neu-base",
-            if (ghost) "hover:shadow-neu-sm" else "shadow-neu-sm hover:shadow-neu-md",
-            "active:shadow-neu-inset", "transition-all",
+            if (fullWidth) "w-full" else null, "px-4", "py-2.5", "min-h-11", "text-sm", "font-medium", "rounded-neu-default",
+            look, "transition-all", "whitespace-nowrap",
             "disabled:opacity-60", "disabled:cursor-not-allowed",
-            "flex", "items-center", "justify-center", "gap-2"
+            "inline-flex", "items-center", "justify-center", "gap-2"
         ))
+        style { property("cursor", if (loading || disabledState) "not-allowed" else "pointer") }
+        attr("type", "button")
         onClick { onClick() }
         if (loading || disabledState) disabled()
     }) {
         if (loading) {
             Spinner()
         } else {
-            if (icon != null) Span(attrs = { classes("text-base") }) { Text(icon) }
+            if (icon != null) IconOrText(icon, 18)
             Text(text)
         }
     }
 }
 
+/** The main call to action: solid signal yellow. Use once per view. */
 @Composable
 fun PrimaryButton(
     text: String, loading: Boolean = false, fullWidth: Boolean = false,
     icon: String? = null, disabled: Boolean = false, onClick: () -> Unit
-) = neuButtonBase(text, neuButtonTextColor.getValue("brand"), ghost = false, loading, fullWidth, icon, disabled, onClick)
+) = buttonBase(text, ButtonKind.Solid, loading, fullWidth, icon, disabled, onClick)
 
 @Composable
 fun SecondaryButton(
     text: String, loading: Boolean = false, fullWidth: Boolean = false,
     icon: String? = null, disabled: Boolean = false, onClick: () -> Unit
-) = neuButtonBase(text, neuButtonTextColor.getValue("secondary"), ghost = false, loading, fullWidth, icon, disabled, onClick)
+) = buttonBase(text, ButtonKind.Secondary, loading, fullWidth, icon, disabled, onClick)
 
 @Composable
 fun SuccessButton(
     text: String, loading: Boolean = false, fullWidth: Boolean = false,
     icon: String? = null, disabled: Boolean = false, onClick: () -> Unit
-) = neuButtonBase(text, neuButtonTextColor.getValue("success"), ghost = false, loading, fullWidth, icon, disabled, onClick)
+) = buttonBase(text, ButtonKind.Success, loading, fullWidth, icon, disabled, onClick)
 
 @Composable
 fun DangerButton(
     text: String, loading: Boolean = false, fullWidth: Boolean = false,
     icon: String? = null, disabled: Boolean = false, onClick: () -> Unit
-) = neuButtonBase(text, neuButtonTextColor.getValue("danger"), ghost = false, loading, fullWidth, icon, disabled, onClick)
+) = buttonBase(text, ButtonKind.Danger, loading, fullWidth, icon, disabled, onClick)
 
 @Composable
 fun GhostButton(
     text: String, loading: Boolean = false, fullWidth: Boolean = false,
     icon: String? = null, disabled: Boolean = false, onClick: () -> Unit
-) = neuButtonBase(text, neuButtonTextColor.getValue("ghost"), ghost = true, loading, fullWidth, icon, disabled, onClick)
+) = buttonBase(text, ButtonKind.Ghost, loading, fullWidth, icon, disabled, onClick)
+
+/** A square icon-only button with an accessible label and a 40px touch target. */
+@Composable
+fun IconButton(icon: String, label: String, badge: Int = 0, danger: Boolean = false, onClick: () -> Unit) {
+    Button(attrs = {
+        classes(*classNames("icon-btn", if (danger) "hover:text-fg-danger" else null))
+        attr("type", "button")
+        attr("aria-label", label)
+        attr("title", label)
+        onClick { onClick() }
+    }) {
+        IconOrText(icon, 20)
+        if (badge > 0) Span(attrs = { classes("count-badge"); attr("aria-label", tr("{0} unread", badge)) }) {
+            Text(if (badge > 99) "99+" else badge.toString())
+        }
+    }
+}
+
+/** A selectable filter chip. */
+@Composable
+fun Chip(label: String, active: Boolean, icon: String? = null, count: Int? = null, onClick: () -> Unit) {
+    Button(attrs = {
+        classes(*classNames("chip", if (active) "active" else null))
+        attr("type", "button")
+        attr("aria-pressed", active.toString())
+        onClick { onClick() }
+    }) {
+        if (icon != null) IconOrText(icon, 16)
+        Text(label)
+        if (count != null) Span(attrs = { classes("text-xs", "opacity-70", "tnum") }) { Text(count.toString()) }
+    }
+}
 
 @Composable
 fun InputField(
@@ -232,27 +275,27 @@ fun InputField(
     hint: String? = null,
     onInput: (String) -> Unit
 ) {
-    Div(attrs = { classes("flex", "flex-col", "gap-2") }) {
-        Label(attrs = { classes("text-sm", "font-medium", "text-heading") }) {
+    Div(attrs = { classes("flex", "flex-col", "gap-1.5") }) {
+        if (label.isNotBlank()) Label(attrs = { classes("text-sm", "font-medium", "text-heading") }) {
             Text(label)
-            if (required) Span(attrs = { classes("text-fg-danger", "ml-0.5") }) { Text("*") }
+            if (required) Span(attrs = { classes("text-fg-danger", "ms-0.5"); attr("aria-hidden", "true") }) { Text("*") }
         }
         Div(attrs = { classes("relative") }) {
             if (leadingIcon != null) {
                 Span(attrs = {
-                    classes("absolute", "left-3", "top-1/2", "-translate-y-1/2", "text-body", "text-sm", "pointer-events-none")
-                }) { Text(leadingIcon) }
+                    classes("absolute", "start-3", "top-1/2", "-translate-y-1/2", "text-body-subtle", "pointer-events-none", "inline-flex")
+                }) { IconOrText(leadingIcon, 16) }
             }
             if (trailingIcon != null) {
                 Span(attrs = {
-                    classes("absolute", "right-3", "top-1/2", "-translate-y-1/2", "text-body", "text-sm", "pointer-events-none")
-                }) { Text(trailingIcon) }
+                    classes("absolute", "end-3", "top-1/2", "-translate-y-1/2", "text-body-subtle", "pointer-events-none", "inline-flex")
+                }) { IconOrText(trailingIcon, 16) }
             }
             Input(type = InputType.Text, attrs = {
-                classes(*classNames("w-full", "py-2.5", "border", "border-default-medium", "rounded-neu-base",
-                    "bg-surface", "shadow-neu-inset", "text-sm", "text-heading",
-                    if (leadingIcon != null) "pl-9" else "px-4",
-                    if (trailingIcon != null) "pr-9" else null,
+                classes(*classNames("w-full", "py-2.5", "min-h-11", "border", "border-default-medium", "rounded-neu-default",
+                    "bg-surface", "text-sm", "text-heading", "placeholder:text-fg-disabled",
+                    if (leadingIcon != null) "ps-9" else "px-3.5",
+                    if (trailingIcon != null) "pe-9" else if (leadingIcon != null) "pe-3.5" else null,
                     if (error != null) "input-invalid" else null,
                     "focus:outline-none", "focus:ring-2", "focus:ring-brand",
                     "focus:border-brand"))
@@ -264,7 +307,6 @@ fun InputField(
                 onInput { event -> onInput(event.value) }
             })
         }
-        // Error sits right under the field it belongs to; hint only shows while there is no error.
         if (error != null) P(attrs = { classes("field-error"); attr("role", "alert") }) { Text(error) }
         else if (hint != null) P(attrs = { classes("text-xs", "text-body-subtle") }) { Text(hint) }
     }
@@ -278,17 +320,18 @@ fun TextArea(
     rows: Int = 4,
     required: Boolean = false,
     error: String? = null,
+    hint: String? = null,
     onInput: (String) -> Unit
 ) {
     val v = value
-    Div(attrs = { classes("flex", "flex-col", "gap-2") }) {
+    Div(attrs = { classes("flex", "flex-col", "gap-1.5") }) {
         Label(attrs = { classes("text-sm", "font-medium", "text-heading") }) {
             Text(label)
-            if (required) Span(attrs = { classes("text-fg-danger", "ml-0.5") }) { Text("*") }
+            if (required) Span(attrs = { classes("text-fg-danger", "ms-0.5"); attr("aria-hidden", "true") }) { Text("*") }
         }
         org.jetbrains.compose.web.dom.TextArea(attrs = {
-            classes(*classNames("w-full", "px-4", "py-2.5", "border", "border-default-medium", "rounded-neu-base",
-                "bg-surface", "shadow-neu-inset", "text-sm", "text-heading",
+            classes(*classNames("w-full", "px-3.5", "py-2.5", "border", "border-default-medium", "rounded-neu-default",
+                "bg-surface", "text-sm", "text-heading", "placeholder:text-fg-disabled",
                 "focus:outline-none", "focus:ring-2", "focus:ring-brand", "focus:border-brand", "resize-none",
                 if (error != null) "input-invalid" else null))
             attr("placeholder", placeholder)
@@ -298,33 +341,81 @@ fun TextArea(
             onInput { event -> onInput(event.value) }
         })
         if (error != null) P(attrs = { classes("field-error"); attr("role", "alert") }) { Text(error) }
+        else if (hint != null) P(attrs = { classes("text-xs", "text-body-subtle") }) { Text(hint) }
     }
 }
 
+/** Page title with an optional one-line explanation and a single primary action. */
 @Composable
-fun PageHeader(title: String, actionLabel: String? = null, onAction: (() -> Unit)? = null) {
-    Div(attrs = { classes("flex", "items-center", "justify-between", "mb-6") }) {
-        H1(attrs = { classes("text-2xl", "font-semibold", "text-heading") }) { Text(title) }
-        if (actionLabel != null && onAction != null) {
-            PrimaryButton(actionLabel, onClick = onAction)
+fun PageHeader(
+    title: String,
+    actionLabel: String? = null,
+    subtitle: String? = null,
+    actionIcon: String? = null,
+    trailing: (@Composable () -> Unit)? = null,
+    onAction: (() -> Unit)? = null
+) {
+    Div(attrs = { classes("flex", "flex-wrap", "items-end", "justify-between", "gap-3", "mb-6") }) {
+        Div(attrs = { classes("min-w-0") }) {
+            H1(attrs = { classes("text-2xl", "md:text-3xl", "text-heading") }) { Text(title) }
+            if (subtitle != null) P(attrs = { classes("text-sm", "text-body-subtle", "mt-1") }) { Text(subtitle) }
+        }
+        Div(attrs = { classes("flex", "items-center", "gap-2") }) {
+            trailing?.invoke()
+            if (actionLabel != null && onAction != null) {
+                PrimaryButton(actionLabel, icon = actionIcon, onClick = onAction)
+            }
         }
     }
 }
 
+/** Section heading inside a page, with an optional right-hand action. */
+@Composable
+fun SectionTitle(title: String, icon: String? = null, trailing: (@Composable () -> Unit)? = null) {
+    Div(attrs = { classes("flex", "items-center", "justify-between", "gap-3", "mb-3") }) {
+        H2(attrs = { classes("text-lg", "text-heading", "inline-flex", "items-center", "gap-2") }) {
+            if (icon != null) Icon(icon, 18, "text-body-subtle")
+            Text(title)
+        }
+        trailing?.invoke()
+    }
+}
+
+/** A key figure. [emoji] keeps its old name for call sites but takes an [Icons] name. */
 @Composable
 fun StatCard(label: String, value: String, emoji: String, bg: String = "bg-brand-softer", onClick: (() -> Unit)? = null) {
-    Div(attrs = {
-        classes(*classNames(
-            "bg-surface", "rounded-neu-base", "p-5", "transition-all",
-            if (onClick != null) "shadow-neu-sm hover:shadow-neu-md active:shadow-neu-inset cursor-pointer" else "shadow-neu-sm"
-        ))
-        if (onClick != null) onClick { onClick() }
-    }) {
-        Div(attrs = { classes("inline-flex", "p-3", bg, "rounded-neu-base", "mb-3", "pop") }) {
-            Span(attrs = { classes("text-xl") }) { Text(emoji) }
+    val fg = when (bg) {
+        "bg-warning-soft" -> "text-fg-warning"
+        "bg-success-soft" -> "text-fg-success-strong"
+        "bg-danger-soft" -> "text-fg-danger-strong"
+        "bg-secondary-soft" -> "text-secondary"
+        else -> "text-fg-brand-strong"
+    }
+    // Clickable tiles lean toward the pointer in 3D; numbers count up on first show.
+    Tilt(classes = "rounded-neu-base", max = if (onClick != null) 6.0 else 0.0) {
+        Div(attrs = {
+            classes(*classNames(
+                "bg-surface", "border", "border-default", "rounded-neu-base", "p-5", "transition-all", "flex", "items-start", "gap-4", "h-full",
+                if (onClick != null) "cursor-pointer hover:shadow-neu-md" else null
+            ))
+            if (onClick != null) {
+                attr("role", "button"); attr("tabindex", "0"); attr("aria-label", "$label: $value")
+                onClick { onClick() }
+                onKeyDown { if (it.key == "Enter" || it.key == " ") { it.preventDefault(); onClick() } }
+            }
+        }) {
+            Div(attrs = {
+                classes("tilt-pop", "inline-flex", "items-center", "justify-center", "rounded-neu-default", "flex-shrink-0", bg, fg)
+                style { property("width", "44px"); property("height", "44px") }
+            }) { IconOrText(emoji, 22) }
+            Div(attrs = { classes("min-w-0") }) {
+                P(attrs = { classes("text-3xl", "font-display", "font-bold", "text-heading", "tnum", "leading-none") }) {
+                    val n = value.toIntOrNull()
+                    if (n != null) CountUp(n) else Text(value)
+                }
+                P(attrs = { classes("text-sm", "text-body-subtle", "mt-1.5") }) { Text(label) }
+            }
         }
-        P(attrs = { classes("text-3xl", "font-bold", "text-heading") }) { Text(value) }
-        P(attrs = { classes("text-xs", "text-body-subtle", "mt-1", "uppercase", "tracking-wide") }) { Text(label) }
     }
 }
 
@@ -332,24 +423,28 @@ fun StatCard(label: String, value: String, emoji: String, bg: String = "bg-brand
 fun BackButton(text: String = "", showBackArrow: Boolean = true, onClick: () -> Unit = {}) {
     Button(attrs = {
         classes(
-            "inline-flex", "items-center", "gap-2", "rounded-neu-base", "bg-surface",
-            "text-body", "text-sm", "font-medium", "transition-all",
-            "hover:shadow-neu-sm", "hover:text-heading", "active:shadow-neu-inset"
+            "inline-flex", "items-center", "gap-1.5", "rounded-neu-default", "bg-transparent",
+            "text-body", "text-sm", "font-medium", "transition-all", "min-h-10",
+            "hover:bg-surface-secondary", "hover:text-heading"
         )
-        style { property("padding", "6px 10px"); property("border", "none"); property("cursor", "pointer") }
+        attr("type", "button")
+        attr("aria-label", text.ifBlank { tr("Back") })
+        style { property("padding-block", "6px"); property("padding-inline", "6px 10px"); property("border", "none"); property("cursor", "pointer") }
         onClick { onClick() }
     }) {
-        if (showBackArrow) {
-            Span(attrs = {
-                classes("inline-flex", "items-center", "justify-center")
-                style { property("width", "18px"); property("height", "18px") }
-                ref { element ->
-                    element.innerHTML =
-                        """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><polyline points="15 18 9 12 15 6"/></svg>"""
-                    onDispose {}
-                }
-            })
-        }
+        if (showBackArrow) Icon(Icons.ARROW_LEFT, 18)
         if (text.isNotEmpty()) Span { Text(text) }
+    }
+}
+
+/** Label/value pair used on detail screens. */
+@Composable
+fun InfoRow(label: String, value: String, icon: String? = null) {
+    Div(attrs = { classes("flex", "items-start", "gap-3") }) {
+        if (icon != null) Span(attrs = { classes("text-body-subtle", "mt-0.5", "inline-flex") }) { Icon(icon, 16) }
+        Div(attrs = { classes("min-w-0") }) {
+            P(attrs = { classes("text-xs", "font-medium", "text-body-subtle") }) { Text(label) }
+            P(attrs = { classes("text-sm", "font-medium", "text-heading", "mt-0.5", "break-words") }) { Text(value) }
+        }
     }
 }

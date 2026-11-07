@@ -1,0 +1,12 @@
+{
+  "name": "wadii-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Browser tests for the WaDii web client. Build first: gradlew jsBrowserDevelopmentWebpack --offline",
+  "scripts": {
+    "test": "node run-all.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.59.1"
+  }
+}

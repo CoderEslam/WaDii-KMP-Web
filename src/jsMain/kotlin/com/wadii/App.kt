@@ -1,52 +1,48 @@
 package com.wadii
 
+import com.wadii.core.i18n.tr
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.key
 import cafe.adriel.voyager.navigator.CurrentScreen
 import cafe.adriel.voyager.navigator.Navigator
-import com.wadii.core.call.CallSignalingController
 import com.wadii.core.di.initializeKoin
+import com.wadii.core.i18n.I18n
+import com.wadii.core.session.Session
 import com.wadii.data.firebase.FcmService
-import com.wadii.domain.model.auth.login.User
-import com.wadii.pages.admin.dashboard.AdminDashboardScreen
-import com.wadii.pages.provider.dashboard.ProviderDashboardScreen
-import com.wadii.pages.shared.call.CallDeepLink
-import com.wadii.pages.shared.call.CallScreen
-import com.wadii.pages.shared.call.IncomingCallOverlay
-import com.wadii.pages.shared.call.parseCallDeepLink
-import com.wadii.screens.auth.login.LoginScreen
-import com.wadii.screens.home.HomeScreen
+import com.wadii.domain.account.AccountRepository
+import com.wadii.domain.account.ProfileUpdate
+import com.wadii.features.account.auth.SignInScreen
+import com.wadii.features.comms.Comms
+import com.wadii.features.comms.CommsLayer
 import com.wadii.state.AppState
 import com.wadii.ui.Layout
 import com.wadii.ui.Toast
+import com.wadii.ui.startScreenFor
+import com.wadii.utils.RequestState
 import kotlinx.browser.document
+import kotlinx.browser.localStorage
 import kotlinx.browser.window
 import kotlinx.coroutines.awaitCancellation
 import org.jetbrains.compose.web.renderComposable
 import org.koin.compose.KoinContext
 import org.koin.compose.koinInject
 
-// Set only when the app is booted via a `#call?...` deep link (e.g. from a mobile WebView
-// shell) so App() can jump straight into CallScreen instead of Login/Home. See CallDeepLink.kt.
-private var bootCallDeepLink: CallDeepLink? = null
-
 fun main() {
     initializeKoin()
     window.addEventListener("unhandledrejection", { event ->
         if (event.asDynamic().reason?.name == "AbortError") event.preventDefault()
     })
-    parseCallDeepLink(window.location.hash)?.let { link ->
-        bootCallDeepLink = link
-        AppState.token = link.token
-        AppState.user = User(id = link.myUserId, firstName = link.myUserName)
-    }
     renderComposable(rootElementId = "root") {
-       KoinContext {
+        KoinContext {
             App()
         }
     }
 }
+
+/** The push token the server last accepted from this browser. */
+private const val FCM_SENT_KEY = "wadii.fcm.sent"
 
 @Composable
 fun App() {
@@ -55,18 +51,40 @@ fun App() {
         val cl = document.documentElement?.classList ?: return@SideEffect
         if (darkMode) cl.add("dark") else cl.remove("dark")
     }
+    // <html lang dir> follow the language: RTL layout and the Arabic font for العربية.
+    LaunchedEffect(I18n.language) { I18n.applyToDocument() }
 
-    val user = AppState.user
-    val token = AppState.token
-    val callController = koinInject<CallSignalingController>()
-    LaunchedEffect(user?.id, token) {
-        if (user != null && token != null) callController.start(user.id, token) else callController.stop()
+    val user = Session.user
+    val token = Session.token
+    val account = koinInject<AccountRepository>()
+
+    // Realtime (STOMP) lives exactly as long as the session.
+    LaunchedEffect(token) {
+        if (token != null) Comms.start() else Comms.stop()
     }
 
+    // Re-read the account on start: role, status and admin permissions may have changed server-side
+    // (a 401 / suspended answer ends the session inside ApiClient).
+    LaunchedEffect(user?.id) {
+        if (user == null) return@LaunchedEffect
+        (account.me() as? RequestState.Success)?.data?.let { Session.updateUser(it) }
+    }
+
+    // A restored session never went through sign-in, so a changed push token reaches the server here. Failures stay
+    // silent and retry on the next load: push must not affect the session.
+    LaunchedEffect(user?.id) {
+        if (user == null) return@LaunchedEffect
+        val fcmToken = FcmService.tokenIfAllowed() ?: return@LaunchedEffect
+        if (fcmToken == localStorage.getItem(FCM_SENT_KEY)) return@LaunchedEffect
+        if (account.updateProfile(ProfileUpdate(fcmToken = fcmToken)) is RequestState.Success) localStorage.setItem(FCM_SENT_KEY, fcmToken)
+    }
+
+    // Push while the tab is open: FCM is a delivery channel only; the inbox is the source of truth.
     LaunchedEffect(user?.id) {
         if (user == null) return@LaunchedEffect
         val unsubscribe = FcmService.observeForegroundMessages { title, body ->
-            AppState.toast(if (body.isNotBlank()) "$title: $body" else title)
+            AppState.toast(if (body.isNotBlank()) tr("{0}: {1}", title, body) else title)
+            Comms.refreshCounts()
         }
         try {
             awaitCancellation()
@@ -75,37 +93,18 @@ fun App() {
         }
     }
 
-    if (user == null) {
-        Navigator(LoginScreen()) { CurrentScreen() }
+    if (user == null || token == null) {
+        Navigator(SignInScreen()) { CurrentScreen() }
         Toast()
         return
     }
 
-    bootCallDeepLink?.let { link ->
-        // Bare Navigator, no Layout chrome — this boot mode is meant to fill a mobile WebView.
-        Navigator(
-            CallScreen(
-                channelName = link.channelName,
-                remoteUserId = link.remoteUserId,
-                remoteUserName = link.remoteUserName,
-                remoteUserImage = link.remoteUserImage,
-                withVideo = link.withVideo,
-                isCaller = link.isCaller
-            )
-        ) { CurrentScreen() }
-        Toast()
-        return
-    }
-
-    val initialScreen = when (user.role) {
-        "ADMIN" -> AdminDashboardScreen()
-        "PROVIDER" -> ProviderDashboardScreen()
-        else -> HomeScreen()
-    }
-
-    Navigator(initialScreen) {
-        Layout { CurrentScreen() }
-        IncomingCallOverlay()
+    // A new account or role (e.g. after re-login as provider) gets a fresh navigation stack.
+    key(user.id, user.role, user.adminRoles) {
+        Navigator(startScreenFor()) {
+            Layout { CurrentScreen() }
+            CommsLayer()
+        }
     }
     Toast()
 }

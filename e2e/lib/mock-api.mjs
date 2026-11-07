@@ -100,6 +100,7 @@ function respond(method, p, role, query, body) {
   if (is("POST", /^\/(me|provider)\/ledger\/\d+\/report-paid$/)) return { data: f.ledgerEntry({ status: "REPORTED_PAID", ...body }) };
 
   // §12 communication
+  if (is("GET", /^\/conversations\/unread-count$/)) return { data: { count: 1 } };
   if (is("GET", /^\/conversations$/)) return { data: f.page([f.conversation]) };
   if (is("POST", /^\/conversations$/)) return { data: f.conversation };
   if (is("GET", /^\/conversations\/\d+\/messages$/)) return { data: query.get("afterId") ? [] : f.messages };
@@ -132,6 +133,7 @@ function respond(method, p, role, query, body) {
   if (is("GET", /^\/admin\/orders$/)) return { data: f.page([f.orderSummary()]) };
   if (is("POST", /^\/admin\/orders\/\d+\/cancel$/)) return { data: f.orderDetail("ADMIN", { status: "CANCELED" }) };
   if (is("GET", /^\/admin\/disputes$/)) return { data: f.page([f.dispute]) };
+  if (is("GET", /^\/admin\/disputes\/\d+$/)) return { data: f.dispute };
   if (is("POST", /^\/admin\/disputes\/\d+\/(assign|resolve|reject)$/)) return { data: f.dispute };
   if (is("GET", /^\/admin\/warranty-claims$/)) return { data: f.page([f.warrantyClaim]) };
   if (is("GET", /^\/admin\/subscriptions$/)) return { data: f.page([{ providerId: 7, businessName: "Fast Garage", ...f.subscription }]) };

@@ -63,7 +63,7 @@ class ProfileScreen : Screen {
                         Div(attrs = { cls("stack") }) {
                             ModeSwitcher { navigator.switchMode(it) }
                             val provider = me.capabilities.provider
-                            if (!me.canOperateAsProvider) {
+                            if (!me.canOperateAsProvider && !me.admin) {
                                 Div(attrs = { cls("row-between") }) {
                                     Div(attrs = { cls("stack-sm") }) {
                                         Text(tr("Provider application"))

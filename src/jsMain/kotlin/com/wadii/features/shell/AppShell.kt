@@ -157,6 +157,8 @@ fun ModeSwitcher(onPick: (AppMode) -> Unit) {
     Div(attrs = { cls("modes") }) {
         AppMode.entries.forEach { mode ->
             if (mode == AppMode.ADMIN && user?.admin != true) return@forEach
+            // Staff accounts cannot use the marketplace, so they see no customer/provider/seller hints.
+            if (mode != AppMode.ADMIN && user?.admin == true) return@forEach
             val enabled = mode in available
             val note = when (mode) {
                 AppMode.CUSTOMER -> tr("Request services and manage your orders")
@@ -181,13 +183,5 @@ fun ModeSwitcher(onPick: (AppMode) -> Unit) {
                 }
             }
         }
-    }
-}
-
-/** Placeholder content for screens not built yet. */
-@Composable
-fun NotBuiltYet(title: String) {
-    Page(title, back = true) {
-        Sheet { EmptyState(tr("Coming soon"), tr("This screen isn't available yet.")) }
     }
 }

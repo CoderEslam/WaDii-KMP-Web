@@ -134,4 +134,5 @@ class VehiclesViewModel(private val repo: VehiclesRepository) : BaseViewModel<Ve
 - Full bundle: `./gradlew jsBrowserDevelopmentWebpack` (dev) / `jsBrowserProductionWebpack` (prod), with
   `JAVA_HOME="C:/Program Files/Android/Android Studio/jbr"` and
   `-Dorg.gradle.jvmargs="-Djavax.net.ssl.trustStoreType=Windows-ROOT"`.
-- Dev server: `./gradlew jsBrowserDevelopmentRun` → http://localhost:3005, `/api` proxied to http://localhost:8080.
+- Dev server: `./gradlew jsBrowserDevelopmentRun` → http://localhost:3005, `/api` proxied to http://localhost:8080
+  (override with the env var `WADII_API_URL`, e.g. `WADII_API_URL=http://localhost:8081`).

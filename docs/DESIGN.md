@@ -21,8 +21,8 @@ Two objects from the real world of Egyptian car service give the language its sh
    - the **mode** you are in (Customer / Provider / Seller / Admin) is the band colour of the header plate and
      a 4px band across the top of the app. Switching mode recolours the band — you always know which hat you wear.
 2. **The workshop job ticket.** Lists are tickets torn from one pad, not floating cards: full-width rows separated by
-   hairlines with a 4px leading-edge stripe whose colour is the row's status tone. The stripe encodes information;
-   it is not decoration.
+   hairlines; a small square status lamp at the start of each row takes the row's status tone (like a dashboard warning light). The lamp encodes information;
+   it is always paired with a text tag, and it is not decoration.
 
 Everything else is quiet: one typeface, flat white sheets on a cool grey floor, no gradients, no glass, no shadows
 except under overlays.
@@ -46,8 +46,8 @@ except under overlays.
 | `--bad` | `#B42318` | Errors, destructive | 6.5:1 |
 | `--info` | `#1B5E96` | Neutral-informative stripe | 7.0:1 |
 
-Each tone has a pale tint (`--ok-bg`, `--warn-bg`, `--bad-bg`, `--info-bg`, `--muted-bg`) used only behind tags
-and alerts. Band colours never carry text (contrast is too low for small text); they are surfaces only.
+Each tone has a pale tint (`--ok-bg`, `--warn-bg`, `--bad-bg`, `--info-bg`, `--muted-bg`) used only behind tags and
+alerts (alerts get a 1px outline in the tone, never a one-sided accent bar). Band colours never carry text (contrast is too low for small text); they are surfaces only.
 
 ## 3. Type
 
@@ -99,7 +99,7 @@ automatically because every rule uses logical properties (`margin-inline-start`,
 | Component | Notes |
 |---|---|
 | `Plate(label, band)` | The signature chip: white body, 2px ink border, coloured top band. Vehicles and the mode badge |
-| `Ticket(tone, onClick)` | A list row with the status stripe on the inline-start edge. Lists are `TicketList { … }` |
+| `Ticket(tone, onClick)` | A list row with a square status lamp at its start (tone colour, paired with a text Tag). Lists are `TicketList { … }` |
 | `Sheet(title)` | A flat white section with a 1px border; page sections only, never nested |
 | `Tag(label, tone)` | Square-ish status tag (radius 4, tint background, toned text). Not a pill |
 | `Btn` (`Primary`, `Secondary`, `Quiet`, `Danger`) | One Primary per view. Loading state keeps the width and shows a bar |
@@ -131,7 +131,7 @@ duration to ~0 and removes the indeterminate bar's movement.
 - Every input has a visible `<label for>`; errors are linked with `aria-describedby` and announced via `aria-invalid`.
 - Focus ring: 3px `--action` outline with 2px offset on every interactive element (`:focus-visible`).
 - Dialogs trap focus loosely (focus moved into the dialog, Esc closes, focus restored to the opener).
-- Status is never colour-only: tags always carry text; ticket stripes accompany a text tag.
+- Status is never colour-only: tags always carry text; ticket lamps accompany a text tag.
 - `<html lang dir>` follow the language; layout uses logical CSS properties so RTL needs no special cases.
 - Contrast: all text tokens ≥ 4.5:1 on their backgrounds (table in §2).
 

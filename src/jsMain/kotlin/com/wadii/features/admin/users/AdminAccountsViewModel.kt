@@ -87,7 +87,7 @@ class AdminAccountsViewModel(private val repo: AdminRepository) : BaseViewModel<
         val g = if (reset) ++generation else generation
         val current = if (reset) Paged() else s.users
         _state.value = s.copy(users = current.startLoading())
-        val r = repo.users(s.query, null, current.nextPage)
+        val r = repo.users(s.query, null, current.nextPage, admin = true)
         if (g == generation) _state.value = _state.value.copy(users = current.after(r))
     }
 

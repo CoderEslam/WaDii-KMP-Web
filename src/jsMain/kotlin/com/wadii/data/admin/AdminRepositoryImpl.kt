@@ -50,8 +50,8 @@ class AdminRepositoryImpl(private val api: ApiClient) : AdminRepository {
         api.get<SummaryDto>("/admin/reports/summary", mapOf("from" to from?.ifBlank { null }, "to" to to?.ifBlank { null })).map { it.toDomain() }
 
     // Users & admin accounts
-    override suspend fun users(q: String?, status: String?, page: Int): RequestState<Page<AdminUser>> =
-        api.get<PageDto<AdminUserDto>>("/admin/users", paged(page, "q" to q?.trim(), "status" to status)).map { p -> p.map { it.toDomain() } }
+    override suspend fun users(q: String?, status: String?, page: Int, admin: Boolean?): RequestState<Page<AdminUser>> =
+        api.get<PageDto<AdminUserDto>>("/admin/users", paged(page, "q" to q?.trim(), "status" to status, "admin" to admin)).map { p -> p.map { it.toDomain() } }
 
     override suspend fun suspendUser(id: Long, reason: String): RequestState<Unit> = api.post<ReasonBody, Unit>("/admin/users/$id/suspend", ReasonBody(reason))
     override suspend fun banUser(id: Long, reason: String): RequestState<Unit> = api.post<ReasonBody, Unit>("/admin/users/$id/ban", ReasonBody(reason))
@@ -109,7 +109,7 @@ class AdminRepositoryImpl(private val api: ApiClient) : AdminRepository {
     override suspend fun disputes(status: String?, type: String?, page: Int): RequestState<Page<Dispute>> =
         api.get<PageDto<DisputeDto>>("/admin/disputes", paged(page, "status" to status, "type" to type)).map { p -> p.map { it.toDomain() } }
 
-    override suspend fun dispute(id: Long): RequestState<Dispute> = api.get<DisputeDto>("/disputes/$id").map { it.toDomain() }
+    override suspend fun dispute(id: Long): RequestState<Dispute> = api.get<DisputeDto>("/admin/disputes/$id").map { it.toDomain() }
     override suspend fun assignDispute(id: Long): RequestState<Unit> = api.post<Unit>("/admin/disputes/$id/assign")
     override suspend fun resolveDispute(id: Long, outcome: String, note: String, finalAmount: Double?): RequestState<Unit> =
         api.post<ResolveDisputeBody, Unit>("/admin/disputes/$id/resolve", ResolveDisputeBody(outcome, note, finalAmount))

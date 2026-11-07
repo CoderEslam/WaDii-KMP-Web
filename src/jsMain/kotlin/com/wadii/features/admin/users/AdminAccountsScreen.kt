@@ -14,7 +14,6 @@ import com.wadii.domain.admin.label
 import com.wadii.features.admin.common.ActionsCell
 import com.wadii.features.admin.common.AdminTable
 import com.wadii.features.admin.common.Col
-import com.wadii.features.admin.common.ContractNote
 import com.wadii.features.admin.common.FilterBar
 import com.wadii.features.admin.common.NeedRole
 import com.wadii.features.admin.common.SearchButton
@@ -56,7 +55,6 @@ class AdminAccountsScreen : Screen {
 
         Page(tr("Admin accounts"), subtitle = tr("Who can run the console and what each person may do."),
             actions = { PrimaryButton(tr("New admin"), icon = Icons.USER_PLUS) { vm.onEvent(AdminAccountsEvent.OpenCreate) } }) {
-            ContractNote(tr("The API has no list of admins, so this page reads the user list and keeps the admin accounts. Load more accounts if someone is missing."))
             FilterBar(onSubmit = { vm.onEvent(AdminAccountsEvent.Search) }) {
                 TextField(tr("Name, email or phone"), state.query, { vm.onEvent(AdminAccountsEvent.QueryChanged(it)) }, type = "search")
                 SearchButton()

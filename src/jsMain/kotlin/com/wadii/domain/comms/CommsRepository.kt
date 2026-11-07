@@ -58,6 +58,8 @@ interface CommsRepository {
 
     suspend fun notifications(unreadOnly: Boolean, page: Int): RequestState<Page<Notification>>
     suspend fun unreadCount(): RequestState<Int>
+    /** Unread chat messages across all conversations. */
+    suspend fun unreadMessages(): RequestState<Int>
     suspend fun markRead(id: Long): RequestState<Unit>
     suspend fun markAllRead(): RequestState<Unit>
 

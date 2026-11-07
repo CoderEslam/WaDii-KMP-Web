@@ -133,6 +133,8 @@ fun NotificationPoller() {
         while (true) {
             val r = repo.unreadCount()
             if (r is RequestState.Success) AppState.unreadNotifications = r.data
+            val m = repo.unreadMessages()
+            if (m is RequestState.Success) AppState.unreadMessages = m.data
             delay(UNREAD_POLL_MS)
         }
     }

@@ -274,7 +274,9 @@ data class WarrantyClaim(
     val evidenceKeys: List<String>,
     val providerNote: String?,
     val createdAt: String?,
-    val respondedAt: String?
+    val respondedAt: String?,
+    /** Set once the claim was escalated to support. */
+    val disputeId: Long?
 )
 
 // ── Provider subscription (§13) ────────────────────────────────────────────────────────────────────

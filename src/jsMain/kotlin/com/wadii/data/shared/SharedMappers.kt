@@ -97,7 +97,8 @@ fun DisputeDto.toDomain() = Dispute(
 )
 
 fun WarrantyClaimDto.toDomain() = WarrantyClaim(
-    id, warrantyId, orderId, wireEnum(status, WarrantyClaimStatus.UNKNOWN), description, evidenceKeys, providerNote, createdAt, respondedAt
+    id, warrantyId, orderId, wireEnum(status, WarrantyClaimStatus.UNKNOWN), description, evidenceKeys, providerNote, createdAt, respondedAt,
+    disputeId
 )
 
 fun ProviderSubscriptionDto.toDomain() = ProviderSubscription(

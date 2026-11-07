@@ -24,7 +24,7 @@ interface AdminRepository {
     suspend fun summary(from: String?, to: String?): RequestState<AdminSummary>
 
     // Users & admin accounts
-    suspend fun users(q: String?, status: String?, page: Int): RequestState<Page<AdminUser>>
+    suspend fun users(q: String?, status: String?, page: Int, admin: Boolean? = null): RequestState<Page<AdminUser>>
     suspend fun suspendUser(id: Long, reason: String): RequestState<Unit>
     suspend fun banUser(id: Long, reason: String): RequestState<Unit>
     suspend fun reactivateUser(id: Long, reason: String): RequestState<Unit>

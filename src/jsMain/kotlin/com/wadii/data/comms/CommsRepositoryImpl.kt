@@ -88,6 +88,7 @@ class CommsRepositoryImpl(private val api: ApiClient) : CommsRepository {
             .map { p -> p.map { it.toDomain() } }
 
     override suspend fun unreadCount(): RequestState<Int> = api.get<CountDto>("/notifications/unread-count").map { it.count }
+    override suspend fun unreadMessages(): RequestState<Int> = api.get<CountDto>("/conversations/unread-count").map { it.count }
 
     override suspend fun markRead(id: Long): RequestState<Unit> = api.post("/notifications/$id/read")
 

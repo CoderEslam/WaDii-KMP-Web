@@ -94,7 +94,7 @@ data class WarrantiesScreen(val asProvider: Boolean = false) : Screen {
                         SecondaryButton(tr("See my warranties")) { vm.onEvent(WarrantiesEvent.SelectTab(WarrantyTab.WARRANTIES)) }
                     }
                 }) { claims ->
-                    TicketList { claims.forEach { c -> ClaimRow(c, asProvider, vm) { id -> navigator.push(OrderDetailScreen(id)) } } }
+                    TicketList { claims.forEach { c -> ClaimRow(c, asProvider, vm, openDispute = { id -> navigator.push(DisputeDetailScreen(id)) }) { id -> navigator.push(OrderDetailScreen(id)) } } }
                 }
             }
         }
@@ -125,7 +125,7 @@ private fun WarrantyRow(w: WarrantyView, asProvider: Boolean, vm: WarrantiesView
 }
 
 @Composable
-private fun ClaimRow(c: WarrantyClaim, asProvider: Boolean, vm: WarrantiesViewModel, openOrder: (Long) -> Unit) {
+private fun ClaimRow(c: WarrantyClaim, asProvider: Boolean, vm: WarrantiesViewModel, openDispute: (Long) -> Unit, openOrder: (Long) -> Unit) {
     Ticket(c.status.tone) {
         TicketHead(
             tr("Claim #{0}", c.id),
@@ -149,6 +149,7 @@ private fun ClaimRow(c: WarrantyClaim, asProvider: Boolean, vm: WarrantiesViewMo
             if (!asProvider && (c.status == WarrantyClaimStatus.ACCEPTED || c.status == WarrantyClaimStatus.REJECTED)) {
                 Btn(tr("Escalate to WaDii"), BtnKind.DANGER, icon = Icons.FLAG, small = true) { vm.onEvent(WarrantiesEvent.StartEscalate(c)) }
             }
+            c.disputeId?.let { id -> QuietButton(tr("View dispute"), icon = Icons.FLAG, small = true) { openDispute(id) } }
             c.orderId?.let { id -> QuietButton(tr("View order"), icon = Icons.ARROW_RIGHT, small = true) { openOrder(id) } }
         }
     }

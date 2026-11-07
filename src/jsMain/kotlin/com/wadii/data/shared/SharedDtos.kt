@@ -210,7 +210,8 @@ data class WarrantyClaimDto(
     @SerialName("evidenceKeys") val evidenceKeys: List<String> = emptyList(),
     @SerialName("providerNote") val providerNote: String? = null,
     @SerialName("createdAt") val createdAt: String? = null,
-    @SerialName("respondedAt") val respondedAt: String? = null
+    @SerialName("respondedAt") val respondedAt: String? = null,
+    @SerialName("disputeId") val disputeId: Long? = null
 )
 
 @Serializable

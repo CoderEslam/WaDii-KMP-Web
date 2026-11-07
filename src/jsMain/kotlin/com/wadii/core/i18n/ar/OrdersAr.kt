@@ -242,6 +242,7 @@ internal val ordersAr: Map<String, String> = mapOf(
     "Ended {0}" to "انتهى {0}",
     "Make a claim" to "تقديم مطالبة",
     "View order" to "عرض أمر الخدمة",
+    "View dispute" to "عرض النزاع",
     "Claim #{0}" to "المطالبة رقم {0}",
     "Made {0}" to "قُدّمت {0}",
     "Answered {0}" to "تم الرد {0}",

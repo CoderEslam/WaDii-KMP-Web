@@ -1,109 +1,151 @@
-// Response bodies shaped like API_REFERENCE.md, built around one accepted order (#10) with provider #12.
+// Response bodies shaped exactly like API_V1.md, built around one world:
+// customer Mona (user 1) with request #20 (two service items), provider Fast Garage (provider 7, user 2),
+// order #12 for the battery item, admins with each sub-role.
 
+export const at = "2026-11-07T10:00:00Z";
+export const future = "2026-11-09T10:00:00Z";
+const soon = new Date(Date.now() + 5 * 3600_000).toISOString();
+
+const providerCap = { providerId: 7, applicationStatus: "VERIFIED", providerStatus: "ACTIVE", canOperate: true };
+
+/** Accounts by test role. `mode` is the app mode the test starts in. */
 export const ROLES = {
-  USER: { id: 1, role: "USER", userType: 0, adminRoles: [], firstName: "Mona", lastName: "Ali" },
-  PROVIDER: { id: 2, role: "PROVIDER", userType: 1, adminRoles: [], firstName: "Omar", lastName: "Hassan", providerId: 12 },
-  SUPER: { id: 3, role: "ADMIN", userType: 2, adminRoles: ["SUPER_ADMIN"], firstName: "Sara", lastName: "Super" },
-  SUPPORT: { id: 4, role: "ADMIN", userType: 2, adminRoles: ["SUPPORT_ADMIN"], firstName: "Sam", lastName: "Support" },
-  CONTENT: { id: 5, role: "ADMIN", userType: 2, adminRoles: ["CONTENT_ADMIN"], firstName: "Carl", lastName: "Content" },
-  FINANCE: { id: 6, role: "ADMIN", userType: 2, adminRoles: ["FINANCE_ADMIN"], firstName: "Fay", lastName: "Finance" }
+  CUSTOMER: { id: 1, fullName: "Mona Adel", admin: false, adminRoles: [], provider: null, mode: "CUSTOMER" },
+  APPLICANT: { id: 3, fullName: "Karim Nabil", admin: false, adminRoles: [], provider: { providerId: 9, applicationStatus: "DRAFT", providerStatus: "ACTIVE", canOperate: false }, mode: "CUSTOMER" },
+  PROVIDER: { id: 2, fullName: "Omar Hassan", admin: false, adminRoles: [], provider: providerCap, mode: "PROVIDER" },
+  SELLER: { id: 1, fullName: "Mona Adel", admin: false, adminRoles: [], provider: null, mode: "SELLER" },
+  SUPER: { id: 90, fullName: "Sara Super", admin: true, adminRoles: ["SUPER_ADMIN"], provider: null, mode: "ADMIN" },
+  SUPPORT: { id: 91, fullName: "Sam Support", admin: true, adminRoles: ["SUPPORT_ADMIN"], provider: null, mode: "ADMIN" },
+  FINANCE: { id: 92, fullName: "Fay Finance", admin: true, adminRoles: ["FINANCE_ADMIN"], provider: null, mode: "ADMIN" },
+  CONTENT: { id: 93, fullName: "Carl Content", admin: true, adminRoles: ["CONTENT_ADMIN"], provider: null, mode: "ADMIN" }
 };
 
-const at = "2026-10-29T10:00:00Z";
-const future = "2027-01-15T10:00:00Z";
-
-export const userView = (key) => {
-  const { providerId, ...u } = ROLES[key];
-  return { ...u, email: `${key.toLowerCase()}@example.com`, phone: "+201000000000", cityId: 3, cityName: "Nasr City", status: "ACTIVE", createdAt: at };
+export const me = (role) => {
+  const r = ROLES[role];
+  return {
+    id: r.id, fullName: r.fullName, email: `${role.toLowerCase()}@example.com`, phone: "01001234567", status: "ACTIVE",
+    admin: r.admin, adminRoles: r.adminRoles,
+    capabilities: { customer: true, seller: true, ...(r.provider ? { provider: r.provider } : {}) }, createdAt: at
+  };
 };
 
 export const page = (items, p = 0, size = 20) => ({ items, page: p, size, totalItems: items.length, totalPages: items.length ? 1 : 0 });
 
-export const hours = [1, 2, 3, 4, 5, 6, 7].map((dayOfWeek) => ({ dayOfWeek, opensAt: "09:00:00", closesAt: "17:00:00" }));
-export const branch = (id = 4, name = "Nasr City branch", active = true) => ({ id, name, address: "Abbas El Akkad", latitude: 30.05, longitude: 31.33, phone: "+20222222222", active, workingHours: hours });
+export const categories = [
+  ["SPARE_PARTS", "Spare parts", "قطع غيار", false], ["BATTERIES", "Batteries", "بطاريات", true], ["TIRES", "Tires", "إطارات", true],
+  ["OIL_CHANGE", "Oil change", "تغيير زيت", true], ["CAR_WASH", "Car wash", "غسيل سيارات", false], ["ACCESSORIES", "Accessories", "إكسسوارات", false],
+  ["REPAIRS", "Repairs", "إصلاحات", true]
+].map(([code, nameEn, nameAr, vehicleRequired], i) => ({ id: i + 1, code, nameEn, nameAr, vehicleRequired, active: true, sortOrder: i + 1 }));
+const cat = (code) => categories.find((c) => c.code === code);
 
-export const providerPublic = {
-  id: 12, name: "Fast Garage", description: "Brakes and oil", verified: true, ratingAvg: 4.5, ratingCount: 2, followersCount: 7,
-  acceptingOrders: true, services: [{ id: 1, name: "Oil change" }], branches: [branch(), branch(5, "Maadi branch")], links: ["https://example.com/fast"]
+export const areas = [{ id: 1, nameEn: "Cairo", nameAr: "القاهرة" }, { id: 2, nameEn: "Giza", nameAr: "الجيزة" }, { id: 3, nameEn: "Alexandria", nameAr: "الإسكندرية" }];
+
+export const publicConfig = {
+  responseDeadlineHours: 48, offerValidityDefaultHours: 24, offerValidityMinHours: 1, offerValidityMaxHours: 48, noShowGraceMinutes: 30,
+  commission: { mode: "PERCENT", value: 5, payer: "CUSTOMER" },
+  seller: { maxActiveListings: 3, feeMode: "FIXED", feeValue: 20, feeTiming: "ON_PUBLISH", listingDurationDays: 30 },
+  listingCategories: ["SPARE_PARTS", "BATTERIES", "TIRES", "ACCESSORIES", "TOOLS", "OTHER"],
+  listingConditions: ["NEW", "LIKE_NEW", "GOOD", "FAIR", "FOR_PARTS"]
 };
 
-export const providerOwn = {
-  ...providerPublic, userId: 2, status: "ACTIVE", verificationStatus: "VERIFIED", statusReason: null, eligibleForOrders: true,
-  serviceRadiusKm: 50, verifiedAt: at, createdAt: at, branches: [branch(), branch(5, "Maadi branch"), branch(6, "Closed branch", false)]
+export const vehicles = [
+  { id: 3, make: "Chevrolet", model: "Lanos", year: 2016, label: "Chevrolet Lanos 2016", lastUsedAt: at, createdAt: at },
+  { id: 4, make: "Kia", model: "Cerato", year: 2019, label: "Kia Cerato 2019", createdAt: at }
+];
+
+export const pricing = (service = 300, labor = 100, parts = 2500, discount = 0) => {
+  const providerTotal = service + labor + parts - discount;
+  const commissionAmount = Math.round(providerTotal * 5) / 100;
+  return { servicePrice: service, laborCost: labor, partsTotal: parts, discount, providerTotal, commissionAmount, commissionPayer: "CUSTOMER", customerTotal: providerTotal + commissionAmount };
+};
+const warranty = { provided: true, durationDays: 180, coverage: "PARTS", exclusions: "Physical damage", conditions: "Keep the invoice" };
+const parts = [{ name: "Battery 70Ah", quantity: 1, unitPrice: 2500, total: 2500 }];
+
+const line = (lineId, providerName, over = {}) => ({
+  lineId, offerId: lineId + 100, status: "PENDING",
+  provider: { id: 7, businessName: providerName, ratingAverage: 4.6, ratingCount: 12, completedOrders: 40 },
+  branch: { id: 4, name: "Nasr City branch", address: "Abbas El Akkad", areaId: 1, latitude: 30.05, longitude: 31.34, distanceKm: 2.4 },
+  pricing: pricing(), parts, estimatedMinutes: 45, proposedStart: future, notes: "Original battery", warranty, expiresAt: soon, submittedAt: at, ...over
+});
+
+export const requestDetail = {
+  id: 20, status: "OFFERS_AVAILABLE", vehicle: { make: "Chevrolet", model: "Lanos", year: 2016, label: "Chevrolet Lanos 2016" },
+  areaId: 1, address: "Nasr City, Abbas El Akkad", preferredDate: "2026-11-09", preferredTimeFrom: "10:00", preferredTimeTo: "14:00",
+  notes: "Car won't start in the morning", photoKeys: ["req1.jpg"], responseDeadline: future, editable: false, invitedProviders: 5, createdAt: at,
+  items: [
+    { id: 10, category: cat("BATTERIES"), description: "Battery dead, 70Ah", status: "OFFERS_AVAILABLE",
+      offers: [line(55, "Fast Garage"), line(56, "Volt Center", { pricing: pricing(250, 50, 2400, 100), warranty: { provided: false }, provider: { id: 8, businessName: "Volt Center", ratingAverage: 4.1, ratingCount: 3, completedOrders: 5 } })] },
+    { id: 11, category: cat("OIL_CHANGE"), description: "", status: "MATCHING", offers: [] }
+  ]
 };
 
-const customer = { userId: 1, firstName: "Mona", lastName: "Ali", phone: "+201000000000" };
+export const requestSummary = { id: 20, status: "OFFERS_AVAILABLE", vehicleLabel: "Chevrolet Lanos 2016", areaId: 1, itemCount: 2, categories: ["BATTERIES", "OIL_CHANGE"], offerCount: 2, acceptedCount: 0, responseDeadline: future, createdAt: at };
 
-export const order = (relation, over = {}) => ({
-  id: 10, status: "ACCEPTED", carTypeId: 1, carTypeName: "Toyota", carDescription: "Toyota Corolla 2018", requestedDate: "2027-01-15",
-  address: "Nasr City", latitude: 30.05, longitude: 31.33, comment: "Noise when braking", services: [{ id: 1, name: "Oil change" }],
-  spareParts: [{ id: 33, name: "Brake pads" }], acceptedProviderId: 12, acceptedResponseId: 50, currency: "EGP", responseDeadline: future,
-  createdAt: at, acceptedAt: at, relation, customer, ...over
+export const orderSummary = (over = {}) => ({ id: 12, requestId: 20, category: cat("BATTERIES"), status: "IN_PROGRESS", cashStatus: "NOT_DUE", counterpartName: "Fast Garage", customerTotal: 3045, appointmentStart: future, createdAt: at, ...over });
+
+export const orderDetail = (myRole = "CUSTOMER", over = {}) => ({
+  id: 12, requestId: 20, serviceItemId: 10, category: cat("BATTERIES"), itemDescription: "Battery dead, 70Ah",
+  status: "PROVIDER_MARKED_COMPLETED", cashStatus: "REPORTED_COLLECTED", myRole,
+  customer: { id: 1, fullName: "Mona Adel", phone: "01001234567" }, provider: { id: 7, businessName: "Fast Garage", phone: "0222222222" },
+  branch: { id: 4, name: "Nasr City branch", address: "Abbas El Akkad", phone: "0222222222", latitude: 30.05, longitude: 31.34 },
+  vehicle: { make: "Chevrolet", model: "Lanos", year: 2016, label: "Chevrolet Lanos 2016" },
+  pricing: pricing(), parts, approvedChargesTotal: 0, amountDue: 3045, cashReportedAmount: 3045, cashReportedAt: at,
+  warranty, appointmentStart: future, appointmentEnd: future, startedAt: at, providerCompletedAt: at,
+  charges: [{ id: 5, description: "Terminal clamps", amount: 80, status: "PENDING", createdAt: at }],
+  policySnapshot: { providerPolicyVersion: 3, cancellationTerms: "Free before start", noShowTerms: "30 minutes grace", serviceConditions: "Bring the car clean", returnTerms: "Parts returnable within 7 days", platformRules: ["Cash is paid directly to the provider"], warranty, commission: { mode: "PERCENT", value: 5, payer: "CUSTOMER", base: 2900, amount: 145 } },
+  canRate: false,
+  actions: myRole === "CUSTOMER" ? ["CONFIRM_COMPLETION", "COMPLAIN", "CONFIRM_CASH", "DISPUTE_CASH"] : myRole === "PROVIDER" ? ["REPORT_CASH"] : [],
+  createdAt: at, ...over
 });
 
-export const offer = (over = {}) => ({
-  id: 50, orderId: 10, provider: { id: 12, name: "Fast Garage", ratingAvg: 4.5, ratingCount: 2, verified: true },
-  branch: { id: 4, name: "Nasr City branch", address: "Abbas El Akkad", distanceKm: 2.5 }, laborCost: 200, partsCost: 150, discount: 50, price: 300,
-  currency: "EGP", description: "Replace the brake pads", estimatedDurationMinutes: 90, proposedAppointmentAt: future, expiresAt: future,
-  status: "ACCEPTED", statusChangedAt: at, partPrices: [{ sparePartId: 33, name: "Brake pads", price: 150 }], createdAt: at, updatedAt: at, ...over
+export const orderEvents = [
+  { id: 1, type: "ACCEPTED", actorRole: "CUSTOMER", createdAt: at },
+  { id: 2, type: "STARTED", actorRole: "PROVIDER", createdAt: at },
+  { id: 3, type: "MARKED_COMPLETED", actorRole: "PROVIDER", note: "Battery replaced", createdAt: at }
+];
+
+export const warrantyView = { id: 30, orderId: 12, category: cat("BATTERIES"), providerName: "Fast Garage", coverage: "PARTS", durationDays: 180, exclusions: "Physical damage", startsAt: at, endsAt: "2027-05-06T10:00:00Z", active: true };
+export const warrantyClaim = { id: 31, warrantyId: 30, orderId: 12, status: "OPEN", description: "Battery drains overnight", evidenceKeys: ["ev1.jpg"], createdAt: at };
+
+export const dispute = { id: 40, type: "SERVICE_QUALITY", status: "UNDER_REVIEW", orderId: 12, requestId: 20, openedByUserId: 1, openedByRole: "CUSTOMER", description: "Car still doesn't start", evidence: [{ id: 1, byUserId: 1, note: "Photo of dashboard", fileKey: "ev2.jpg", createdAt: at }], assignedAdminId: 91, createdAt: at };
+
+export const listing = (over = {}) => ({ id: 50, sellerId: 1, sellerName: "Mona Adel", title: "Bosch battery 70Ah", category: "BATTERIES", condition: "LIKE_NEW", description: "Used 3 months", price: 1800, areaId: 1, locationText: "Nasr City", contactMethod: "CHAT", photoKeys: ["l1.jpg"], status: "ACTIVE", publishedAt: at, expiresAt: future, createdAt: at, mine: false, ...over });
+
+export const ledgerEntry = (over = {}) => ({ id: 60, type: "COMMISSION", status: "DUE", amount: 145, currency: "EGP", payerUserId: 2, providerId: 7, orderId: 12, ruleDescription: "5% of 2,900.00", dueDate: "2026-11-30", createdAt: at, ...over });
+
+export const subscription = { status: "ACTIVE", monthlyPrice: 300, currentPeriodStart: "2026-11-01", nextDueDate: "2026-12-01", lastPaidAt: at };
+
+export const application = (status = "VERIFIED", over = {}) => ({
+  providerId: 7, businessName: "Fast Garage", description: "Batteries and oil", phone: "0222222222", areaId: 1, address: "Abbas El Akkad",
+  categories: [cat("BATTERIES"), cat("OIL_CHANGE")], documents: [{ id: 1, type: "COMMERCIAL_REGISTER", fileKey: "doc1.pdf", contentType: "application/pdf", uploadedAt: at }],
+  applicationStatus: status, providerStatus: "ACTIVE", submittedAt: at, reviewedAt: at, acceptingOrders: true, ...over
 });
 
-export const appointment = { id: 70, orderId: 10, branchId: 4, branchName: "Nasr City branch", scheduledStart: future, scheduledEnd: "2027-01-15T11:30:00Z", status: "SCHEDULED", history: [] };
+export const branch = { id: 4, name: "Nasr City branch", areaId: 1, address: "Abbas El Akkad", latitude: 30.05, longitude: 31.34, phone: "0222222222", serviceRadiusKm: 20, slotMinutes: 60, maxBookingsPerSlot: 2, active: true, hours: [1, 2, 3, 4, 6, 7].map((d) => ({ dayOfWeek: d, opensAt: "09:00", closesAt: "18:00" })) };
 
-export const payment = (over = {}) => ({
-  id: 80, orderId: 10, method: "VODAFONE_CASH", status: "PROOF_SUBMITTED", amount: 300, currency: "EGP", amountPaid: 0, amountRefunded: 0, remainingAmount: 300,
-  payee: { accountName: "Fast Garage", accountIdentifier: "01000000000" }, createdAt: at, methodSelectedAt: at, submittedAt: at,
-  proofs: [{ id: 81, status: "SUBMITTED", contentType: "image/png", transactionReference: "TX1", uploadedAt: at }], ...over
-});
+export const providerRequestSummary = { requestId: 20, targetStatus: "VIEWED", requestStatus: "OFFERS_AVAILABLE", areaId: 1, vehicleLabel: "Chevrolet Lanos 2016", matchingCategories: ["BATTERIES"], responseDeadline: future, distanceKm: 2.4, invitedAt: at };
+export const providerOffer = { id: 155, requestId: 20, status: "ACTIVE", branchId: 4, notes: "Can start today", expiresAt: soon, createdAt: at, lines: [{ lineId: 55, serviceItemId: 10, categoryCode: "BATTERIES", status: "PENDING", available: true, pricing: pricing(), parts, estimatedMinutes: 45, proposedStart: future, warranty }] };
+export const providerRequestView = { requestId: 20, requestStatus: "OFFERS_AVAILABLE", targetStatus: "VIEWED", vehicle: requestDetail.vehicle, areaId: 1, address: "Nasr City", preferredDate: "2026-11-09", preferredTimeFrom: "10:00", preferredTimeTo: "14:00", notes: "Car won't start", photoKeys: ["req1.jpg"], responseDeadline: future, items: [{ id: 10, category: cat("BATTERIES"), description: "Battery dead, 70Ah", status: "OFFERS_AVAILABLE" }] };
 
-export const charge = { id: 90, orderId: 10, amount: 75, currency: "EGP", reason: "Extra filter needed", status: "REQUESTED", requestedBy: 2, createdAt: at };
-export const refund = { id: 95, orderId: 10, paymentId: 80, amount: 100, currency: "EGP", reason: "Part not used", status: "REQUESTED", source: "CUSTOMER", requestedBy: 1, createdAt: at };
-
-export const financials = {
-  orderId: 10, currency: "EGP", acceptedPrice: 300, approvedCharges: 0, amountDue: 300, paid: 0, refunded: 0, outstanding: 300,
-  payments: [payment()], charges: [charge], refunds: [refund]
+export const dashboard = {
+  windowDays: 30,
+  operations: { invited: 40, viewed: 35, offersSubmitted: 28, responseRate: 0.7, avgResponseMinutes: 42, offersAccepted: 12, completedOrders: 10, providerCancellations: 1, customerCancellations: 2, noShows: 0, activeOrders: 3 },
+  quality: { ratingAverage: 4.6, ratingCount: 12, recentRatingAverage: 4.8, disputes: 1, disputeRate: 0.08, warrantyClaims: 1, completionRate: 0.9 },
+  finance: { grossAccepted: 36000, grossCompleted: 30000, cashReportedCollected: 28000, cashConfirmed: 25000, cashDisputed: 1000, commissionAccrued: 1500, commissionSettled: 1000, outstandingBalance: 500 },
+  subscription
 };
 
-export const invoice = {
-  id: 130,
-  invoiceNumber: "WD-20261029-10", orderId: 10, currency: "EGP", subtotal: 350, discount: 50, additionalCharges: 0, refunds: 0, total: 300, paid: 300, remaining: 0,
-  platformFee: 0, providerNet: 300, issuedAt: at
+export const conversation = { id: 70, kind: "ORDER", refId: 12, title: "Order #12 Batteries", counterpartName: "Fast Garage", lastMessage: "On my way", lastMessageAt: at, unread: 2 };
+export const messages = [{ id: 1, senderId: 2, mine: false, body: "On my way", createdAt: at }, { id: 2, senderId: 1, mine: true, body: "Thanks", createdAt: at }];
+export const notification = { id: 80, type: "OFFER_RECEIVED", title: "New offer", body: "Fast Garage sent an offer", refType: "REQUEST", refId: 20, read: false, createdAt: at };
+
+export const adminUser = { id: 1, fullName: "Mona Adel", email: "mona@x.com", phone: "01001234567", status: "ACTIVE", admin: false, adminRoles: [], createdAt: at };
+export const configVersion = (key) => ({ id: 3, key, payload: key === "COMMISSION" ? { mode: "PERCENT", value: 5, payer: "CUSTOMER" } : { responseDeadlineHours: 48, offerValidityMaxHours: 48, matchingRadiusKm: 25 }, effectiveFrom: at, createdByUserId: 90, reason: "Launch values", createdAt: at });
+export const summary = {
+  from: "2026-10-08", to: "2026-11-07",
+  requests: { total: 120, byStatus: { MATCHING: 10, OFFERS_AVAILABLE: 30, CLOSED: 70, CANCELED: 10 } },
+  orders: { total: 80, byStatus: { COMPLETED: 60, IN_PROGRESS: 10, CANCELED: 10 }, byCategory: { BATTERIES: 30, OIL_CHANGE: 40, TIRES: 10 } },
+  users: { total: 900, newInRange: 120, providersVerified: 45, pendingApplications: 6 },
+  finance: { commissionAccrued: 4000, commissionSettled: 3000, subscriptionDue: 1200, subscriptionSettled: 9000, sellerFeesDue: 200, sellerFeesSettled: 800, overdueProviders: 3 },
+  trust: { openDisputes: 4, openFraudFlags: 1, openWarrantyClaims: 2, cancellations: 12, noShows: 3 }
 };
-
-export const policy = (type, over = {}) => ({ type, source: "PLATFORM", terms: `${type} terms apply`, periodDays: 14, feePercent: 10, freeCancellationHours: 24, ...over });
-export const policies = ["RETURN", "REFUND", "CANCELLATION", "WARRANTY", "PAYMENT", "SERVICE", "NO_SHOW"].map((t) => policy(t));
-
-export const dispute = (over = {}) => ({
-  id: 100, orderId: 10, type: "PAYMENT_DISPUTE", status: "OPEN", reason: "Transfer not recognised", description: "Please check", paymentId: 80, openedBy: 1, createdAt: at,
-  evidence: [{ id: 101, kind: "TEXT", note: "Sent at noon", uploadedBy: 1, createdAt: at }, { id: 102, kind: "IMAGE", contentType: "image/png", uploadedBy: 1, createdAt: at }, { id: 103, kind: "MESSAGE", messageId: 201, uploadedBy: 1, createdAt: at }], ...over
-});
-
-export const warranty = { id: 110, orderId: 10, startDate: "2026-10-29", endDate: "2027-10-29", status: "ACTIVE" };
-export const claim = { id: 111, orderId: 10, warrantyId: 110, description: "Noise returned", status: "OPEN", createdAt: at };
-export const returnRequest = { id: 112, orderId: 10, description: "Wrong part", status: "REQUESTED", createdAt: at };
-
-export const rating = (over = {}) => ({ id: 120, orderId: 10, customerId: 1, providerId: 12, score: 4, comment: "Good and fast", customerName: "Mona A.", createdAt: at, updatedAt: at, ...over });
-
-export const conversation = { id: 200, orderId: 10, customerId: 1, providerId: 12, providerUserId: 2, customerName: "Mona Ali", providerName: "Fast Garage", otherPartyName: "Fast Garage", lastMessage: "See you tomorrow", lastMessageAt: at, unreadCount: 1, createdAt: at };
-export const message = (over = {}) => ({ id: 201, conversationId: 200, senderId: 2, type: "TEXT", text: "See you tomorrow", hasFile: false, createdAt: at, ...over });
-export const call = { id: 300, conversationId: 200, callerId: 1, calleeId: 2, callType: "AUDIO", status: "RINGING", channelName: "conv_200", startedAt: at };
-export const callSession = { call, token: { vendor: "LIVEKIT", token: "t", channelName: "conv_200", uid: "1", url: "ws://127.0.0.1:1" } };
-
-export const notification = (over = {}) => ({ id: 400, type: "ORDER_CREATED", title: "Order update", body: "Something changed", orderId: 10, read: false, createdAt: at, ...over });
-
-export const promo = (over = {}) => ({ id: 500, providerId: 12, providerName: "Fast Garage", title: "Winter oil deal", description: "20% off", endDate: "2027-02-01", services: [{ id: 1, name: "Oil change" }], saved: false, active: true, createdAt: at, ...over });
-
-export const ad = (over = {}) => ({ id: 600, title: "Tyre week", description: "New tyres", advertiserName: "Tyres Co", priority: 1, status: "ACTIVE", startAt: at, endAt: future, impressions: 10, clicks: 2, createdAt: at, ...over });
-export const adStats = [{ day: "2026-10-28", impressions: 5, clicks: 1 }, { day: "2026-10-29", impressions: 5, clicks: 1 }];
-
-export const paymentAccount = { id: 60, method: "VODAFONE_CASH", accountName: "Fast Garage", accountIdentifier: "01000000000", instructions: "Send and upload proof", active: true };
-export const document = { id: 700, type: "NATIONAL_ID_FRONT", contentType: "image/png", status: "PENDING", createdAt: at };
-export const stats = { completedOrders: 5, canceledOrders: 1, responseRate: 0.9, acceptanceRate: 0.5, avgResponseMinutes: 30, reliabilityScore: 88 };
-export const auditLog = { id: 800, action: "LOGIN", actorUserId: 1, actorRole: "USER", entityType: "USER", entityId: 1, details: "signed in", ip: "127.0.0.1", at, createdAt: at };
-export const fraudFlag = { id: 810, type: "REPEATED_PAYMENT_PROOFS", status: "OPEN", userId: 1, entityType: "PAYMENT", entityId: 80, details: "3 proofs", createdAt: at };
-export const timelineEntry = { event: "ORDER_CREATED", actorRole: "CUSTOMER", actorUserId: 1, details: "created", at };
-export const attachment = { id: 900, contentType: "image/png", sizeBytes: 1000, uploadedBy: 1, createdAt: at };
-export const cancellation = { actorRole: "CUSTOMER", canceledBy: 1, reasonText: "Changed my mind", orderStatusAtCancel: "ACCEPTED", at };
-export const named = (id, name) => ({ id, name });
-export const service = (id, name, active = true) => ({ id, name, description: `${name} service`, active });
-export const reason = { id: 1, text: "Changed my mind", appliesTo: "ANY", active: true };

@@ -14,6 +14,7 @@ import com.wadii.core.i18n.tr
 import com.wadii.core.session.AppMode
 import com.wadii.core.session.AppModeState
 import com.wadii.core.session.Session
+import com.wadii.core.session.ThemePreference
 import com.wadii.ui.Dialog
 import com.wadii.ui.EmptyState
 import com.wadii.ui.Icon
@@ -83,6 +84,7 @@ fun AppShell(content: @Composable () -> Unit) {
                 Button(attrs = { cls("rail-link"); attr("type", "button"); onClick { I18n.toggle() } }) {
                     Icon(Icons.LANGUAGES, 18); Span { Text(if (I18n.isRtl) "English" else "العربية") }
                 }
+                ThemeButton("rail-link")
             }
         }
 
@@ -128,11 +130,19 @@ fun AppShell(content: @Composable () -> Unit) {
             Button(attrs = { cls("mode-opt"); attr("type", "button"); onClick { I18n.toggle() } }) {
                 Icon(Icons.LANGUAGES, 20); Span { Text(if (I18n.isRtl) "English" else "العربية") }
             }
+            ThemeButton("mode-opt")
         }
     }
 
     if (modeOpen) Dialog(tr("Switch mode"), onClose = { modeOpen = false }) {
         ModeSwitcher { picked -> modeOpen = false; navigator.switchMode(picked) }
+    }
+}
+
+@Composable
+private fun ThemeButton(buttonClass: String) {
+    Button(attrs = { cls(buttonClass); attr("type", "button"); onClick { ThemePreference.toggle() } }) {
+        Text(tr(if (ThemePreference.isDark) "Light mode" else "Dark mode"))
     }
 }
 

@@ -79,18 +79,20 @@ object Session {
     }
 
     init {
-        try {
+        runCatching {
             localStorage.getItem(KEY)?.let { raw ->
                 val s = json.decodeFromString<Stored>(raw)
                 token = s.token; user = s.user
             }
-        } catch (_: Throwable) {
-            localStorage.removeItem(KEY)
+        }.onFailure {
+            removeStoredSession()
         }
         // Earlier clients stored sessions for the removed API; they are not valid against this contract.
-        localStorage.removeItem("wadii.session.v1")
-        localStorage.removeItem("token")
-        localStorage.removeItem("user")
+        runCatching {
+            localStorage.removeItem("wadii.session.v1")
+            localStorage.removeItem("token")
+            localStorage.removeItem("user")
+        }
     }
 
     fun start(token: String, user: SessionUser) {
@@ -113,12 +115,17 @@ object Session {
         token = null
         user = null
         endedReason = reason
-        localStorage.removeItem(KEY)
+        removeStoredSession()
     }
 
     private fun persist() {
         val t = token ?: return
         val u = user ?: return
-        localStorage.setItem(KEY, json.encodeToString(Stored(t, u)))
+        val stored = json.encodeToString(Stored(t, u))
+        runCatching { localStorage.setItem(KEY, stored) }
+    }
+
+    private fun removeStoredSession() {
+        runCatching { localStorage.removeItem(KEY) }
     }
 }

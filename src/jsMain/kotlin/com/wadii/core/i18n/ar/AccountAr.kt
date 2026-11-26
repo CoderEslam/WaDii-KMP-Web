@@ -4,6 +4,8 @@ package com.wadii.core.i18n.ar
 internal val accountAr: Map<String, String> = mapOf(
     "Car service, quoted" to "صيانة سيارتك بعروض أسعار",
     "Sign in" to "تسجيل الدخول",
+    "Light mode" to "الوضع الفاتح",
+    "Dark mode" to "الوضع الداكن",
     "Email" to "البريد الإلكتروني",
     "Password" to "كلمة المرور",
     "New to WaDii?" to "جديد على وادي؟",

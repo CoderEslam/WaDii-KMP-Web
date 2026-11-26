@@ -67,8 +67,11 @@ fun App() {
     LaunchedEffect(user?.id) {
         if (user == null) return@LaunchedEffect
         val fcmToken = FcmService.tokenIfAllowed() ?: return@LaunchedEffect
-        if (fcmToken == localStorage.getItem(FCM_SENT_KEY)) return@LaunchedEffect
-        if (account.registerPushToken(fcmToken) is RequestState.Success) localStorage.setItem(FCM_SENT_KEY, fcmToken)
+        val sentToken = runCatching { localStorage.getItem(FCM_SENT_KEY) }.getOrNull()
+        if (fcmToken == sentToken) return@LaunchedEffect
+        if (account.registerPushToken(fcmToken) is RequestState.Success) {
+            runCatching { localStorage.setItem(FCM_SENT_KEY, fcmToken) }
+        }
     }
 
     if (user == null || token == null) {

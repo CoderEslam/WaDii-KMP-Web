@@ -11,6 +11,7 @@ import cafe.adriel.voyager.navigator.currentOrThrow
 import com.wadii.core.i18n.I18n
 import com.wadii.core.i18n.tr
 import com.wadii.core.session.Session
+import com.wadii.core.session.ThemePreference
 import com.wadii.ui.AlertBox
 import com.wadii.ui.Btn
 import com.wadii.ui.BtnKind
@@ -41,7 +42,10 @@ private fun AuthFrame(title: String, content: @Composable () -> Unit) {
                 H1 { Text(title) }
                 content()
             }
-            QuietButton(if (I18n.isRtl) "English" else "العربية") { I18n.toggle() }
+            Div(attrs = { cls("row-tight") }) {
+                QuietButton(if (I18n.isRtl) "English" else "العربية") { I18n.toggle() }
+                QuietButton(tr(if (ThemePreference.isDark) "Light mode" else "Dark mode")) { ThemePreference.toggle() }
+            }
         }
     }
 }

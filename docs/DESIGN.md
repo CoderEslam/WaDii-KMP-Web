@@ -24,30 +24,21 @@ Two objects from the real world of Egyptian car service give the language its sh
    hairlines; a small square status lamp at the start of each row takes the row's status tone (like a dashboard warning light). The lamp encodes information;
    it is always paired with a text tag, and it is not decoration.
 
-Everything else is quiet: one typeface, flat white sheets on a cool grey floor, no gradients, no glass, no shadows
-except under overlays.
+The plate and ticket layouts use the WaDii palette. The sign-in header uses the current theme gradient, and shadows are reserved for overlays.
 
-## 2. Colour tokens (CSS custom properties in `resources/wadii.css`)
+## 2. Colour tokens in wadii.css
 
-| Token | Hex | Use | Contrast |
-|---|---|---|---|
-| `--ink` | `#17232B` | Text, plate borders | 15.3:1 on `--sheet` |
-| `--ink-2` | `#4D5D66` | Secondary text, labels | 6.6:1 on `--sheet` |
-| `--floor` | `#EEF1F0` | Page background (cool workshop floor) | — |
-| `--sheet` | `#FFFFFF` | Sections, inputs, tables | — |
-| `--line` | `#D3DAD8` | Hairlines, input borders (inputs use `--line-strong` `#9AA7A4`, 3:1) | — |
-| `--action` | `#1B5E96` | Primary buttons, links, focus ring | 7.0:1 white on it |
-| `--band-customer` | `#6DB0DD` | Customer mode band (private plate blue) | band only |
-| `--band-provider` | `#E58A2E` | Provider mode band (taxi orange) | band only |
-| `--band-seller` | `#3E9A6C` | Seller mode band (green plate) | band only |
-| `--band-admin` | `#C2362F` | Admin console band (official red) | band only |
-| `--ok` | `#1F7346` | Success text / stripe | 5.9:1 |
-| `--warn` | `#9A5B00` | Countdown, due, attention | 5.4:1 |
-| `--bad` | `#B42318` | Errors, destructive | 6.5:1 |
-| `--info` | `#1B5E96` | Neutral-informative stripe | 7.0:1 |
+| Token | Pearl Cosmos | Space |
+|---|---|---|
+| `--ink` | `#0E0527` | `#E8F0FE` |
+| `--ink-2` | `#63538F` | `#C8D6E8` |
+| `--floor` | `#F5EEFF` | `#000814` |
+| `--surface` | `#EDE6FF` | `#0A1930` |
+| `--sheet` | `#F8F4FF` | `#0D1F3C` |
+| `--action` (links and focus) | `#BB0000` | `#FFD300` |
 
-Each tone has a pale tint (`--ok-bg`, `--warn-bg`, `--bad-bg`, `--info-bg`, `--muted-bg`) used only behind tags and
-alerts (alerts get a 1px outline in the tone, never a one-sided accent bar). Band colours never carry text (contrast is too low for small text); they are surfaces only.
+Both themes use Star Gold (`#FFD300`) for primary buttons and selected navigation. Navigation stays on Space Navy (`#050E1D`). Mode bands use gold for Customer, amber for Provider, green for Seller, and red for Admin. Status tags pair each theme's status text colour with a tinted background.
+
 
 ## 3. Type
 
@@ -98,9 +89,9 @@ automatically because every rule uses logical properties (`margin-inline-start`,
 
 | Component | Notes |
 |---|---|
-| `Plate(label, band)` | The signature chip: white body, 2px ink border, coloured top band. Vehicles and the mode badge |
+| `Plate(label, band)` | Pearl body, 2px ink border, coloured top band. Vehicles and the mode badge |
 | `Ticket(tone, onClick)` | A list row with a square status lamp at its start (tone colour, paired with a text Tag). Lists are `TicketList { … }` |
-| `Sheet(title)` | A flat white section with a 1px border; page sections only, never nested |
+| `Sheet(title)` | A flat section using the theme card colour and a 1px border |
 | `Tag(label, tone)` | Square-ish status tag (radius 4, tint background, toned text). Not a pill |
 | `Btn` (`Primary`, `Secondary`, `Quiet`, `Danger`) | One Primary per view. Loading state keeps the width and shows a bar |
 | `Field`, `Area`, `Select`, `Check`, `Toggle`, `MoneyField`, `DateTimeField` | Visible `<label>` always; error text under the field linked with `aria-describedby` |

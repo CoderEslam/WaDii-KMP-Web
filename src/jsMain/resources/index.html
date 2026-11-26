@@ -5,7 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>WaDii — car service quotes in Egypt</title>
     <meta name="description" content="Ask workshops near you for quotes, compare offers line by line and pay the provider in cash." />
-    <meta name="theme-color" content="#17232B" />
+    <meta name="theme-color" content="#050E1D" />
+    <script>
+        let theme;
+        try { theme = localStorage.getItem("wadii.theme"); } catch {}
+        if (theme !== "light" && theme !== "dark") {
+            theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        document.documentElement.setAttribute("data-theme", theme);
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">

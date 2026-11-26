@@ -5,7 +5,7 @@ package com.wadii.utils
  * `/api` to http://localhost:8080), so the base URL is relative. Endpoint paths live in each repository.
  */
 object Constants {
-    const val BASE_URL = ""
+    const val BASE_URL = "https://eslam.wadii-kmp.online/api"
 
     // Firebase web config (public client keys) for FCM push tokens (PUT /me/push-token).
     const val FIREBASE_API_KEY = "AIzaSyChi41C0aEzzjctisYpqpHvzJKN6uD0v8A"
